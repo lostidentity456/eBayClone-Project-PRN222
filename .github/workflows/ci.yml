@@ -41,13 +41,25 @@ jobs:
             sleep 5
           done
           docker compose logs --tail 80; exit 1
-      - name: Load balancer check (both app copies serve requests)
+      - name: Load balancer failover check (each app copy can serve alone)
+        # Nginx uses ip_hash (sticky, for SignalR), so one client always reaches the same copy.
+        # So stop one copy at a time: the site must still answer through Nginx.
         run: |
-          for i in $(seq 1 40); do curl -fs -o /dev/null http://localhost:8080/Products; done
-          docker compose logs web1 | grep -c "GET /Products" || true
-          docker compose logs web2 | grep -c "GET /Products" || true
-          test "$(docker compose logs web1 | grep -c 'GET /Products')" -gt 0
-          test "$(docker compose logs web2 | grep -c 'GET /Products')" -gt 0
+          check() {
+            for i in $(seq 1 30); do
+              ok=0
+              for n in $(seq 1 10); do curl -fs -o /dev/null http://localhost:8080/Products && ok=$((ok+1)); done
+              if [ "$ok" -eq 10 ]; then echo "$1: 10/10 requests OK"; return 0; fi
+              sleep 2
+            done
+            echo "$1: the site does not answer"; return 1
+          }
+          wait_up() { for i in $(seq 1 60); do docker compose exec -T nginx wget -qO- "http://$1:8080/health" >/dev/null 2>&1 && return 0; sleep 2; done; return 1; }
+          docker compose stop web1;  check "only web2 running"
+          docker compose start web1; wait_up web1
+          docker compose stop web2;  check "only web1 running"
+          docker compose start web2; wait_up web2
+          check "both running"
       - name: OWASP ZAP baseline scan
         uses: zaproxy/action-baseline@v0.15.0
         with:

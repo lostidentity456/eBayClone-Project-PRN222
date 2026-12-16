@@ -375,7 +375,7 @@ and limits that go down after a lot of returns.
 |---|---|
 | Load balance, Nginx | `docker-compose.yml` (2 app instances + Nginx, sticky for SignalR, shared key ring) |
 | Rate limiting | ASP.NET Core rate limiter (global, `auth`, `listing`, `api`) + Nginx `limit_req` |
-| CI/CD | `.github/workflows/ci.yml`: build + unit tests → **stack-test** (starts SQL Server + 2 app copies + Nginx, checks that both copies serve requests, OWASP ZAP scan, JMeter load test) → Docker image |
+| CI/CD | `.github/workflows/ci.yml`: build + unit tests → **stack-test** (starts SQL Server + 2 app copies + Nginx, stops one copy at a time to check that Nginx fails over, OWASP ZAP scan, JMeter load test) → Docker image |
 | Load test | `deploy/jmeter/loadtest.jmx` (50 users, every page < 1 s). Local: `deploy/scripts/load-test.ps1`. Result on 2026-12-16 (dev PC, 50 users, 60 s): 3,692 requests, 0 errors, average 19 ms, slowest 639 ms |
 | Security test | OWASP ZAP baseline scan in the CI (report artifact `zap-report`), rules in `deploy/zap/rules.tsv`. Local (needs Docker): `deploy/scripts/security-scan.ps1` |
 | Team management (Jira) | `docs/jira/cloneebay-backlog.csv` (epics, stories, open tasks) + import guide `docs/jira/README.md` |
