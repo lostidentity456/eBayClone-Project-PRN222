@@ -1,0 +1,28 @@
+@* Reply and "ask for a revision" forms for a feedback that the seller received. The page must have Reply and RequestRevision handlers. *@
+@model (CloneEbay.Data.Entities.TransactionFeedback F, bool CanRequestRevision)
+@{ var f = Model.F; }
+@if (f.IsHidden) { <div class="small text-muted">Removed by an admin: @f.HiddenReason</div> }
+else
+{
+    @if (f.Reply != null) { <div class="small ps-2 border-start">Your reply: @f.Reply</div> }
+    else
+    {
+        <form method="post" asp-page-handler="Reply" class="d-flex gap-2 mt-1">
+            <input type="hidden" name="feedbackId" value="@f.Id" />
+            <input name="reply" class="form-control form-control-sm" maxlength="500" required placeholder="Public reply (once only)" aria-label="Reply" />
+            <button class="btn btn-sm btn-outline-secondary text-nowrap">Reply</button>
+        </form>
+    }
+    @if (f.RevisionRequestedAt != null)
+    {
+        <div class="small text-muted mt-1">Revision asked on @f.RevisionRequestedAt.Value.ToString("dd/MM/yyyy")@(f.RevisedAt != null ? $"; revised on {f.RevisedAt:dd/MM/yyyy} (was {CloneEbay.Data.Entities.FeedbackRatings.Name(f.OriginalRating ?? 0)})" : "; waiting for the buyer").</div>
+    }
+    else if (Model.CanRequestRevision)
+    {
+        <form method="post" asp-page-handler="RequestRevision" class="d-flex gap-2 mt-1">
+            <input type="hidden" name="feedbackId" value="@f.Id" />
+            <input name="reason" class="form-control form-control-sm" maxlength="300" required placeholder="What did you do to fix the problem?" aria-label="Reason" />
+            <button class="btn btn-sm btn-outline-warning text-nowrap">Ask to revise</button>
+        </form>
+    }
+}

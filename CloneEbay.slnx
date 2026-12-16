@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CloneEbay.Data/CloneEbay.Data.csproj" />
+    <Project Path="src/CloneEbay.Services/CloneEbay.Services.csproj" />
+    <Project Path="src/CloneEbay.Web/CloneEbay.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CloneEbay.Tests/CloneEbay.Tests.csproj" />
+  </Folder>
+</Solution>

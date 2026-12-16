@@ -1,0 +1,104 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release --logger trx --results-directory TestResults
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults
+
+  # Starts the real stack (SQL Server + 2 app copies + Nginx load balancer), then runs the
+  # OWASP ZAP security scan and the JMeter load test against it. Reports are kept as artifacts.
+  stack-test:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nginx config with a higher per-IP limit (CI only)
+        run: sed -e 's/rate=20r\/s/rate=5000r\/s/' -e 's/burst=40/burst=5000/' deploy/nginx/nginx.conf > deploy/ci/nginx.ci.conf
+      - name: Start the stack
+        run: docker compose -f docker-compose.yml -f deploy/ci/docker-compose.ci.yml up -d --build
+      - name: Wait until both app copies answer through Nginx
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fs http://localhost:8080/health >/dev/null && curl -fs http://localhost:8080/Products >/dev/null; then echo "ready after $((i*5)) s"; exit 0; fi
+            sleep 5
+          done
+          docker compose logs --tail 80; exit 1
+      - name: Load balancer check (both app copies serve requests)
+        run: |
+          for i in $(seq 1 40); do curl -fs -o /dev/null http://localhost:8080/Products; done
+          docker compose logs web1 | grep -c "GET /Products" || true
+          docker compose logs web2 | grep -c "GET /Products" || true
+          test "$(docker compose logs web1 | grep -c 'GET /Products')" -gt 0
+          test "$(docker compose logs web2 | grep -c 'GET /Products')" -gt 0
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: http://localhost:8080
+          rules_file_name: deploy/zap/rules.tsv
+          cmd_options: -a -j
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-report
+      - name: JMeter load test (50 users, 60 s, every page under 1 s)
+        run: |
+          curl -fsSL https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz | tar xz
+          apache-jmeter-5.6.3/bin/jmeter -n -t deploy/jmeter/loadtest.jmx -JHOST=localhost -JPORT=8080 \
+            -JTHREADS=50 -JDURATION=60 -l jmeter.jtl -e -o jmeter-report
+          python3 - <<'PY'
+          import csv, sys
+          rows = list(csv.DictReader(open("jmeter.jtl")))
+          bad = [r for r in rows if r["success"] != "true"]
+          print(f"{len(rows)} requests, {len(bad)} failed")
+          for r in bad[:10]: print(r["label"], r["responseCode"], r["failureMessage"])
+          sys.exit(1 if not rows or len(bad) / len(rows) > 0.01 else 0)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jmeter-report
+          path: jmeter-report
+      - name: App logs
+        if: failure()
+        run: docker compose logs --tail 200
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  docker:
+    needs: [build-test, stack-test]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/cloneebay:${{ github.sha }},ghcr.io/${{ github.repository_owner }}/cloneebay:latest
+      # Deploy step (needs a KUBE_CONFIG secret): rolling update with zero downtime.
+      # - run: kubectl set image deployment/cloneebay web=ghcr.io/${{ github.repository_owner }}/cloneebay:${{ github.sha }}

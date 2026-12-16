@@ -1,0 +1,7 @@
+**/bin
+**/obj
+**/logs
+**/App_Data
+**/wwwroot/uploads
+.git
+.vs

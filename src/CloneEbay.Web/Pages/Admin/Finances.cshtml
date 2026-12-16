@@ -1,0 +1,60 @@
+@page
+@model CloneEbay.Web.Pages.Admin.FinancesModel
+@using CloneEbay.Services.Finance
+@{
+    ViewData["Title"] = "Fees and payouts";
+    var max = Math.Max(1, Model.Months.Max(m => m.Fees));
+    string Money(decimal x) => (x < 0 ? "-" : "") + "$" + Math.Abs(x).ToString("N2");
+}
+<h1 class="h4">Fees and payouts</h1>
+<p class="small text-muted">CloneEbay income = final value fees + order fees + insertion fees − fee credits after refunds.</p>
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <div class="panel">
+            <h2 class="h6">Last 12 months</h2>
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Month</th><th class="text-end">Sales</th><th class="text-end">Fee income</th><th style="width:30%"></th><th class="text-end">Payouts</th></tr></thead>
+                <tbody>
+                @foreach (var m in Model.Months)
+                {
+                    <tr><td>@m.Month.ToString("MM/yyyy")</td><td class="text-end">$@m.Sales.ToString("N0")</td><td class="text-end">$@m.Fees.ToString("N2")</td>
+                        <td><div class="bg-primary rounded" style="height:8px;width:@((int)(m.Fees * 100 / max))%"></div></td>
+                        <td class="text-end">$@m.Payouts.ToString("N0")</td></tr>
+                }
+                <tr class="fw-bold"><td>Total</td><td class="text-end">$@Model.Months.Sum(m => m.Sales).ToString("N0")</td><td class="text-end">$@Model.Months.Sum(m => m.Fees).ToString("N2")</td><td></td>
+                    <td class="text-end">$@Model.Months.Sum(m => m.Payouts).ToString("N0")</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel mb-3">
+            <h2 class="h6">Seller balances</h2>
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Seller</th><th>Level</th><th class="text-end">Available</th><th class="text-end">On hold</th><th class="text-end">Fees (month)</th></tr></thead>
+                <tbody>
+                @foreach (var s in Model.Sellers)
+                {
+                    <tr class="@(s.Balance.Negative ? "table-danger" : "")"><td><a href="/Stores/Details/@s.SellerId">@s.Name</a><div class="small text-muted">last payout @s.LastPayout?.ToString("dd/MM")</div></td>
+                        <td class="small">@FeeRules.LevelName(s.Level)</td>
+                        <td class="text-end">@Money(s.Balance.Available)</td><td class="text-end">$@s.Balance.OnHold.ToString("N2")</td>
+                        <td class="text-end">$@s.FeesThisMonth.ToString("N2")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (User.AdminLevel() == AdminLevels.Super)
+        {
+            <form method="post" asp-page-handler="Adjust" class="panel">
+                <h2 class="h6">Balance adjustment</h2>
+                <div class="d-flex gap-2 mb-2">
+                    <select name="sellerId" class="form-select form-select-sm">@foreach (var s in Model.Sellers) { <option value="@s.SellerId">@s.Name</option> }</select>
+                    <input name="amount" type="number" step="0.01" class="form-control form-control-sm" style="max-width:120px" placeholder="+/- $" required />
+                </div>
+                <input name="reason" class="form-control form-control-sm mb-2" maxlength="150" required placeholder="Reason (the seller sees it)" />
+                <button class="btn btn-outline-primary btn-sm">Save adjustment</button>
+                <div class="small text-muted mt-1">Written to the secure audit log.</div>
+            </form>
+        }
+    </div>
+</div>

@@ -1,0 +1,144 @@
+@page
+@model CloneEbay.Web.Pages.Chat.IndexModel
+@{
+    ViewData["Title"] = "Messages";
+}
+<h1 class="h4 mb-3">Messages</h1>
+<div class="panel p-0 overflow-hidden">
+    <div class="row g-0 chat-wrap">
+        <div class="col-md-4 border-end chat-contacts @(Model.Other != null ? "d-none d-md-block" : "")">
+            <div class="list-group list-group-flush">
+                @if (Model.Contacts.Count == 0)
+                {
+                    <div class="p-3 text-muted small">No conversations yet. Open a product and click "Contact" to talk to the seller.</div>
+                }
+                @foreach (var c in Model.Contacts)
+                {
+                    <a href="/Chat?with=@c.UserId" class="list-group-item list-group-item-action @(Model.Other?.Id == c.UserId ? "active" : "")" data-contact="@c.UserId">
+                        <div class="d-flex justify-content-between">
+                            <b class="text-truncate">@c.Name</b>
+                            @if (c.Unread > 0) { <span class="badge bg-danger rounded-pill">@c.Unread</span> }
+                        </div>
+                        <div class="small text-truncate opacity-75">@c.LastMessage</div>
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-md-8 d-flex flex-column">
+            @if (Model.Other == null)
+            {
+                <div class="m-auto text-muted">Choose a conversation.</div>
+            }
+            else
+            {
+                <div class="border-bottom p-2 d-flex align-items-center gap-2">
+                    <a href="/Chat" class="d-md-none btn btn-sm btn-light"><i class="bi bi-arrow-left"></i></a>
+                    <i class="bi bi-person-circle fs-4"></i>
+                    <div>
+                        <b>@CloneEbay.Services.Interaction.ChatService.DisplayName(Model.Other)</b>
+                        <div class="small text-muted" id="typing" style="min-height:1em"></div>
+                    </div>
+                    @if (Model.Other.Store != null)
+                    {
+                        <a class="ms-auto small" href="/Stores/Details/@Model.Other.Id">View store</a>
+                    }
+                </div>
+                <div class="chat-messages flex-grow-1 p-3" id="messages"></div>
+                <form id="chatForm" class="border-top p-2 d-flex gap-2" autocomplete="off">
+                    <textarea id="chatInput" class="form-control" rows="1" maxlength="2000" placeholder="Write a message… (Enter to send)" aria-label="Message"></textarea>
+                    <button class="btn btn-primary" id="sendBtn" disabled><i class="bi bi-send"></i></button>
+                </form>
+                <div id="chatError" class="small text-danger px-2"></div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.Other != null)
+{
+    @section Scripts {
+        <script>
+        (() => {
+            const me = @Model.MyId, other = @Model.Other.Id;
+            const box = document.getElementById('messages');
+            const input = document.getElementById('chatInput');
+            const btn = document.getElementById('sendBtn');
+            const err = document.getElementById('chatError');
+            const initial = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Messages.Select(m => new { id = m.Id, senderId = m.SenderId, content = m.Content, timestamp = m.Timestamp })));
+            let oldest = initial.length ? initial[0].id : null, loadingOlder = false;
+
+            function el(m) {
+                const d = document.createElement('div');
+                d.className = 'msg ' + (m.senderId === me ? 'mine' : 'theirs');
+                d.dataset.id = m.id;
+                d.textContent = m.content;   // textContent: no HTML injection
+                const t = document.createElement('span');
+                t.className = 'time';
+                t.textContent = new Date(m.timestamp).toLocaleString([], { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+                d.appendChild(t);
+                return d;
+            }
+            function append(m) {
+                if (box.querySelector(`[data-id="${m.id}"]`)) return;
+                const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+                box.appendChild(el(m));
+                if (atBottom || m.senderId === me) box.scrollTop = box.scrollHeight;
+            }
+            initial.forEach(append);
+            box.scrollTop = box.scrollHeight;
+
+            box.addEventListener('scroll', async () => {
+                if (box.scrollTop > 40 || !oldest || loadingOlder) return;
+                loadingOlder = true;
+                const res = await fetch(`/Chat?handler=Older&with=${other}&before=${oldest}`);
+                const list = await res.json();
+                if (list.length) {
+                    const h = box.scrollHeight;
+                    list.slice().reverse().forEach(m => box.insertBefore(el(m), box.firstChild));
+                    oldest = list[0].id;
+                    box.scrollTop = box.scrollHeight - h;
+                } else oldest = null;
+                loadingOlder = false;
+            });
+
+            const conn = new signalR.HubConnectionBuilder().withUrl('/hubs/chat').withAutomaticReconnect().build();
+            conn.on('message', m => {
+                if ((m.senderId === other && m.receiverId === me) || (m.senderId === me && m.receiverId === other)) {
+                    append(m);
+                    if (m.senderId === other) conn.invoke('MarkRead', other);
+                } else if (m.receiverId === me) {
+                    bumpBadge('msg-count');
+                }
+            });
+            let typingTimer;
+            conn.on('typing', from => {
+                if (from !== other) return;
+                document.getElementById('typing').textContent = 'typing…';
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(() => document.getElementById('typing').textContent = '', 2000);
+            });
+            conn.onreconnecting(() => { btn.disabled = true; err.textContent = 'Connection lost. Reconnecting…'; });
+            conn.onreconnected(() => { btn.disabled = false; err.textContent = ''; });
+            conn.start().then(() => btn.disabled = false).catch(e => err.textContent = 'Cannot connect to chat: ' + e);
+
+            async function send() {
+                const text = input.value.trim();
+                if (!text) return;
+                btn.disabled = true;
+                try {
+                    const r = await conn.invoke('Send', other, text);
+                    if (r.ok) { input.value = ''; err.textContent = ''; } else err.textContent = r.error;
+                } catch (e) { err.textContent = 'Send failed. Please try again.'; }
+                btn.disabled = false;
+                input.focus();
+            }
+            document.getElementById('chatForm').addEventListener('submit', e => { e.preventDefault(); send(); });
+            let lastTyping = 0;
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); return; }
+                if (Date.now() - lastTyping > 1500 && conn.state === 'Connected') { lastTyping = Date.now(); conn.invoke('Typing', other); }
+            });
+        })();
+        </script>
+    }
+}

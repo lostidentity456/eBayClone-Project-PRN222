@@ -1,0 +1,70 @@
+@page
+@model CloneEbay.Web.Pages.Cases.OpenModel
+@{
+    var op = Model.Options;
+    var o = op.Order;
+    ViewData["Title"] = $"Return or report a problem – order #{o.Id}";
+    var canReturn = op.OpenCaseError == null && (op.ChangedMindError == null || op.NotAsDescribedError == null);
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h4">Return or report a problem</h1>
+        <div class="small text-muted mb-3">Order <a href="/Orders/Details/@o.Id">#@o.Id</a> · @o.Items.FirstOrDefault()?.Product?.Title ·
+            $@o.TotalPrice?.ToString("0.00") · Seller: @(o.Seller?.Store?.StoreName ?? o.Seller?.Username)</div>
+        @if (op.OpenCaseError != null)
+        {
+            <div class="alert alert-info">@op.OpenCaseError <a href="/Cases">See my returns and cases</a>.</div>
+        }
+        <div class="panel mb-3">
+            <h2 class="h6">Seller's return policy</h2>
+            <p class="small mb-1">@op.Policy.Describe()</p>
+            <p class="small text-muted mb-0"><i class="bi bi-shield-check text-success"></i> Money back guarantee: if the item is damaged, does not work,
+                is the wrong item or is not as described, you can return it for <b>30 days after delivery</b>, and the seller pays the return shipping.
+                If the item did not arrive, you can open a case after the expected delivery date (@op.ExpectedDelivery.ToString("dd/MM/yyyy")).</p>
+        </div>
+
+        <div class="panel mb-3">
+            <h2 class="h6">I want to return the item</h2>
+            @if (!canReturn)
+            {
+                <p class="small text-muted mb-0">@(op.OpenCaseError ?? op.NotAsDescribedError)</p>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Return" asp-route-orderId="@o.Id">
+                    <div class="mb-2">
+                        @foreach (var r in OpenModel.Reasons)
+                        {
+                            var error = r.NotAsDescribed ? op.NotAsDescribedError : op.ChangedMindError;
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="reasonCode" id="r-@r.Code" value="@r.Code" disabled="@(error != null)" required />
+                                <label class="form-check-label" for="r-@r.Code">@r.Text
+                                    <span class="small text-muted">– @(r.NotAsDescribed ? "seller pays the return shipping" : op.Policy.ReturnShippingPaidBy == "seller" ? "free return shipping" : "you pay the return shipping")</span>
+                                    @if (error != null) { <div class="small text-danger">@error</div> }
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <textarea name="details" class="form-control mb-2" rows="3" maxlength="1000" required placeholder="Tell the seller more about the problem"></textarea>
+                    <button class="btn btn-primary btn-sm">Send return request</button>
+                </form>
+            }
+        </div>
+
+        <div class="panel mb-3">
+            <h2 class="h6">I did not receive the item</h2>
+            @if (op.OpenCaseError != null || op.NotReceivedError != null)
+            {
+                <p class="small text-muted mb-0">@(op.OpenCaseError ?? op.NotReceivedError)</p>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="NotReceived" asp-route-orderId="@o.Id">
+                    <textarea name="details" class="form-control mb-2" rows="2" maxlength="1000" placeholder="Optional: what did you see in the tracking?"></textarea>
+                    <button class="btn btn-warning btn-sm">Open an "item not received" case</button>
+                </form>
+            }
+        </div>
+        <p class="small text-muted">Tip: <a href="/Chat?with=@o.SellerId">send a message to the seller</a> first. Many problems are solved quickly in chat.</p>
+    </div>
+</div>

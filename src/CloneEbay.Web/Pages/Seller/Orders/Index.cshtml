@@ -1,0 +1,43 @@
+@page
+@model CloneEbay.Web.Pages.Seller.Orders.IndexModel
+@{
+    ViewData["Title"] = "Orders";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h1 class="h4 mb-0">Orders</h1>
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="Order # or buyer" />
+        <button class="btn btn-sm btn-outline-secondary">Search</button>
+    </form>
+</div>
+<ul class="nav nav-pills small mb-3 flex-wrap">
+    <li class="nav-item"><a class="nav-link @(Model.Status == null ? "active" : "")" href="/Seller/Orders">All</a></li>
+    @foreach (var s in OrderStatuses.All)
+    {
+        <li class="nav-item"><a class="nav-link @(Model.Status == s ? "active" : "")" href="/Seller/Orders?status=@s">@s</a></li>
+    }
+</ul>
+<div class="panel p-0">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>Order</th><th>Date</th><th>Buyer</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Orders.Items.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No orders.</td></tr> }
+            @foreach (var o in Model.Orders.Items)
+            {
+                <tr>
+                    <td>#@o.Id</td>
+                    <td>@o.OrderDate?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@o.Buyer?.Username</td>
+                    <td class="small">@string.Join(", ", o.Items.Select(i => $"{i.Product?.Title} ×{i.Quantity}"))</td>
+                    <td>$@o.TotalPrice?.ToString("0.00")</td>
+                    <td><partial name="_StatusBadge" model="o.Status" /></td>
+                    <td><a href="/Seller/Orders/Details/@o.Id" class="btn btn-sm btn-outline-primary">Manage</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<partial name="_Pager" model="new PagerModel(Model.Orders.Page, Model.Orders.TotalPages)" />

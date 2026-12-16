@@ -1,0 +1,14 @@
+@model (string Label, decimal Used, decimal? Limit, bool Money)
+@{
+    var pct = Model.Limit == null || Model.Limit == 0 ? 0 : (int)Math.Min(100, Model.Used * 100 / Model.Limit.Value);
+    var css = pct >= 90 ? "bg-danger" : pct >= 70 ? "bg-warning" : "bg-success";
+    string F(decimal x) => Model.Money ? "$" + x.ToString("N0") : x.ToString("N0");
+}
+<div class="mb-2">
+    <div class="d-flex justify-content-between small"><span>@Model.Label</span>
+        <span>@F(Model.Used) of @(Model.Limit == null ? "no limit" : F(Model.Limit.Value))</span></div>
+    @if (Model.Limit != null)
+    {
+        <div class="progress" style="height:8px"><div class="progress-bar @css" style="width:@pct%"></div></div>
+    }
+</div>

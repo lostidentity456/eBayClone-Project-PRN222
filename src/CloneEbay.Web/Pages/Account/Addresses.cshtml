@@ -1,0 +1,56 @@
+@page
+@model CloneEbay.Web.Pages.Account.AddressesModel
+@{
+    ViewData["Title"] = "My addresses";
+}
+<h1 class="h4 mb-3">Shipping addresses</h1>
+<div class="row g-3">
+    <div class="col-lg-6">
+        @if (Model.Addresses.Count == 0) { <div class="panel text-muted">You have no address yet.</div> }
+        @foreach (var a in Model.Addresses)
+        {
+            <div class="panel mb-2 @(a.IsDefault == true ? "border-primary" : "")">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <b>@a.FullName</b> · @a.Phone @if (a.IsDefault == true) { <span class="badge bg-primary">Default</span> }
+                        <div class="small text-muted">@a.ToString()</div>
+                    </div>
+                    <div class="d-flex flex-column gap-1 align-items-end">
+                        <a class="btn btn-sm btn-link p-0" href="?Edit=@a.Id&ReturnUrl=@Uri.EscapeDataString(Model.ReturnUrl ?? "")">Edit</a>
+                        @if (a.IsDefault != true)
+                        {
+                            <form method="post" asp-page-handler="Default" asp-route-id="@a.Id" asp-route-ReturnUrl="@Model.ReturnUrl"><button class="btn btn-sm btn-link p-0">Set as default</button></form>
+                        }
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@a.Id" asp-route-ReturnUrl="@Model.ReturnUrl" onsubmit="return confirm('Delete this address?')"><button class="btn btn-sm btn-link p-0 text-danger">Delete</button></form>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(Model.ReturnUrl))
+        {
+            <a href="@Model.ReturnUrl" class="btn btn-outline-primary mt-2"><i class="bi bi-arrow-left"></i> Back to checkout</a>
+        }
+    </div>
+    <div class="col-lg-6">
+        <form method="post" asp-page-handler="Save" class="panel">
+            <h2 class="h6">@(Model.Input.Id > 0 ? "Edit address" : "Add a new address")</h2>
+            <input type="hidden" asp-for="Input.Id" />
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="row g-2">
+                <div class="col-sm-6"><label asp-for="Input.FullName" class="form-label small"></label><input asp-for="Input.FullName" class="form-control" /><span asp-validation-for="Input.FullName" class="text-danger small"></span></div>
+                <div class="col-sm-6"><label asp-for="Input.Phone" class="form-label small"></label><input asp-for="Input.Phone" class="form-control" /><span asp-validation-for="Input.Phone" class="text-danger small"></span></div>
+                <div class="col-12"><label asp-for="Input.Street" class="form-label small"></label><input asp-for="Input.Street" class="form-control" /><span asp-validation-for="Input.Street" class="text-danger small"></span></div>
+                <div class="col-sm-4"><label asp-for="Input.City" class="form-label small"></label><input asp-for="Input.City" class="form-control" list="cities" /><span asp-validation-for="Input.City" class="text-danger small"></span></div>
+                <div class="col-sm-4"><label asp-for="Input.State" class="form-label small"></label><input asp-for="Input.State" class="form-control" /></div>
+                <div class="col-sm-4"><label asp-for="Input.Country" class="form-label small"></label><input asp-for="Input.Country" class="form-control" list="countries" /></div>
+            </div>
+            <datalist id="cities"><option>Ha Noi</option><option>Ho Chi Minh</option><option>Da Nang</option><option>Hai Phong</option><option>Can Tho</option></datalist>
+            <datalist id="countries"><option>Vietnam</option><option>Thailand</option><option>Singapore</option><option>Japan</option><option>United States</option></datalist>
+            <div class="form-check my-2"><input asp-for="Input.IsDefault" class="form-check-input" /><label asp-for="Input.IsDefault" class="form-check-label"></label></div>
+            <button class="btn btn-primary">Save address</button>
+            @if (Model.Input.Id > 0) { <a href="/Account/Addresses" class="btn btn-link">Cancel</a> }
+            <div class="small text-muted mt-2">Shipping fee depends on the area: big cities in Vietnam $2, other places in Vietnam $3.5, Asia $8, other countries $15.</div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

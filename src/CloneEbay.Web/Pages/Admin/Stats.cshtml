@@ -1,0 +1,42 @@
+@page
+@model CloneEbay.Web.Pages.Admin.StatsModel
+@{
+    ViewData["Title"] = "Statistics";
+    var maxRev = Math.Max(1, Model.Rows.Max(r => r.Revenue));
+    var maxUsers = Math.Max(1, Model.Rows.Max(r => r.NewUsers));
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">System statistics</h1>
+    <div class="btn-group btn-group-sm">
+        @foreach (var (v, l) in new[] { ("day", "By day"), ("month", "By month"), ("quarter", "By quarter") })
+        {
+            <a href="?period=@v" class="btn btn-outline-primary @(Model.Period == v ? "active" : "")">@l</a>
+        }
+    </div>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="stat-card"><div class="label">Revenue (GMV)</div><div class="value">$@Model.Rows.Sum(r => r.Revenue).ToString("N2")</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="label">Orders</div><div class="value">@Model.Rows.Sum(r => r.Orders)</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="label">New users</div><div class="value">@Model.Rows.Sum(r => r.NewUsers)</div></div></div>
+</div>
+<div class="panel">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Period</th><th style="width:35%">Revenue</th><th class="text-end">Revenue</th><th class="text-end">Orders</th><th style="width:20%">New users</th><th class="text-end">Users</th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr>
+                    <td class="text-nowrap">@r.Label</td>
+                    <td><div class="bar-track"><div class="bar-fill" style="width:@((int)(r.Revenue * 100 / maxRev))%"></div></div></td>
+                    <td class="text-end">$@r.Revenue.ToString("N2")</td>
+                    <td class="text-end">@r.Orders</td>
+                    <td><div class="bar-track"><div class="bar-fill bg-success" style="width:@(r.NewUsers * 100 / maxUsers)%"></div></div></td>
+                    <td class="text-end">@r.NewUsers</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="small text-muted mt-2">Revenue counts orders that are paid or COD and not cancelled or returned (total incl. shipping).</div>
+</div>

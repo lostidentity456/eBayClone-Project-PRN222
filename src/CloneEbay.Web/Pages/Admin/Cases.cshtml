@@ -1,0 +1,16 @@
+@page
+@model CloneEbay.Web.Pages.Admin.CasesModel
+@{
+    ViewData["Title"] = "Returns and cases";
+}
+<h1 class="h4">Returns and cases</h1>
+<p class="small text-muted">Members solve most returns and cases between them. CloneEbay steps in only when a buyer or seller asks for help
+    after a deadline. Open a case to decide it. Each decision goes into the secure audit log, and a decision for the buyer counts against the seller.</p>
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Show == "escalated" ? "active" : "")" href="?Show=escalated">Needs a decision (@Model.Counts.Escalated)</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Show == "open" ? "active" : "")" href="?Show=open">All open (@Model.Counts.Open)</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Show == "all" ? "active" : "")" href="?Show=all">All</a></li>
+</ul>
+<div class="panel">
+    <partial name="_CaseTable" model="(Model.Rows, false)" />
+</div>

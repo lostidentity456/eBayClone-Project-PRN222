@@ -1,0 +1,7 @@
+@inject CloneEbay.Services.Common.CaptchaVerifier Captcha
+@if (Captcha.Enabled)
+{
+    <div class="g-recaptcha mb-3" data-sitekey="@Captcha.SiteKey"></div>
+    <span class="text-danger small d-block mb-2">@ViewData.ModelState[CloneEbay.Services.Common.CaptchaVerifier.FormField]?.Errors.FirstOrDefault()?.ErrorMessage</span>
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+}

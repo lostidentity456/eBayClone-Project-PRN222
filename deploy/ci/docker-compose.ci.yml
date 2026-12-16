@@ -1,0 +1,13 @@
+# CI only: the load test sends all requests from one IP, so the per-IP limits are raised here.
+# The normal docker-compose.yml and deploy/nginx/nginx.conf keep the real limits.
+services:
+  web1:
+    environment:
+      RateLimit__PerMinute: "1000000"
+      RateLimit__ApiPerMinute: "1000000"
+  web2:
+    environment:
+      RateLimit__PerMinute: "1000000"
+      RateLimit__ApiPerMinute: "1000000"
+  nginx:
+    volumes: [./deploy/ci/nginx.ci.conf:/etc/nginx/nginx.conf:ro]

@@ -1,0 +1,47 @@
+@page
+@model CloneEbay.Web.Pages.Admin.ReviewsModel
+@using CloneEbay.Services.Interaction
+@{
+    ViewData["Title"] = "Reviews & reputation";
+}
+<h1 class="h4 mb-3">Reviews and seller reputation</h1>
+<div class="panel mb-3">
+    <h2 class="h6">Seller reputation (lowest first)</h2>
+    <table class="table table-sm align-middle mb-0 small">
+        <thead><tr><th>Seller</th><th>Average</th><th>Reviews</th><th>Positive</th><th>Score</th></tr></thead>
+        <tbody>
+        @foreach (var f in Model.Reputation)
+        {
+            var score = ReviewService.ReputationScore(f);
+            <tr>
+                <td><a href="/Stores/Details/@f.SellerId">@(f.Seller?.Store?.StoreName ?? f.Seller?.Username)</a></td>
+                <td>@f.AverageRating?.ToString("0.00")</td><td>@f.TotalReviews</td><td>@f.PositiveRate?.ToString("0.#")%</td>
+                <td><span class="badge @(score >= 80 ? "bg-success" : score >= 60 ? "bg-warning text-dark" : "bg-danger")">@score</span></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<div class="panel">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 mb-0">Latest reviews</h2>
+        <div class="btn-group btn-group-sm">
+            <a href="/Admin/Reviews" class="btn btn-outline-secondary @(Model.MaxRating == null ? "active" : "")">All</a>
+            <a href="?MaxRating=2" class="btn btn-outline-secondary @(Model.MaxRating == 2 ? "active" : "")">1–2 stars</a>
+        </div>
+    </div>
+    @foreach (var r in Model.Reviews)
+    {
+        <div class="border-bottom py-2 d-flex gap-2 @(r.IsHidden ? "opacity-50" : "")">
+            <div class="flex-grow-1">
+                <partial name="_Stars" model="(double)(r.Rating ?? 0)" /> <b>@r.Reviewer?.Username</b> on <a href="/Products/Details/@r.ProductId">@r.Product?.Title</a>
+                <small class="text-muted">@r.CreatedAt?.ToString("dd/MM/yyyy")</small>
+                <div>@r.Comment</div>
+                @if (!string.IsNullOrEmpty(r.SellerReply)) { <div class="small text-muted">Seller: @r.SellerReply</div> }
+            </div>
+            <form method="post" asp-page-handler="Hide" asp-route-id="@r.Id" asp-route-hidden="@(!r.IsHidden)">
+                <button class="btn btn-sm @(r.IsHidden ? "btn-outline-success" : "btn-outline-danger")">@(r.IsHidden ? "Show" : "Hide")</button>
+            </form>
+        </div>
+    }
+</div>

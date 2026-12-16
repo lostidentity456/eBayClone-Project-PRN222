@@ -1,0 +1,19 @@
+@model CloneEbay.Web.ViewComponents.NavCounts
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <a class="nav-icon" href="/Notifications" title="Notifications">
+        <i class="bi bi-bell"></i>
+        <span id="notif-count" class="badge rounded-pill bg-danger @(Model.Notifications == 0 ? "d-none" : "")">@Model.Notifications</span>
+    </a>
+    <a class="nav-icon" href="/Chat" title="Messages">
+        <i class="bi bi-chat-dots"></i>
+        <span id="msg-count" class="badge rounded-pill bg-danger @(Model.Messages == 0 ? "d-none" : "")">@Model.Messages</span>
+    </a>
+}
+<a class="nav-icon" href="/Cart" title="Cart">
+    <i class="bi bi-cart3"></i>
+    @if (Model.Cart > 0)
+    {
+        <span class="badge rounded-pill bg-primary">@Model.Cart</span>
+    }
+</a>

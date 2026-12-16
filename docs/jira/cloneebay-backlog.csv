@@ -1,0 +1,93 @@
+Issue Id,Parent,Issue Type,Summary,Description,Priority,Labels,Status
+1,,Epic,Buyer,Requirement group: Buyer.,Medium,buyer,In Progress
+2,1,Story,"Register with e-mail, password and e-mail confirmation",See README section 3 for where it is in the code.,Medium,buyer,Done
+3,1,Story,Sign in / sign out and update profile,See README section 3 for where it is in the code.,Medium,buyer,Done
+4,1,Story,"Product list with paging and filters (category, price, name)",See README section 3 for where it is in the code.,Medium,buyer,Done
+5,1,Story,"Product details (images, description, seller, reviews)",See README section 3 for where it is in the code.,Medium,buyer,Done
+6,1,Story,Cart: local (guest) and server,See README section 3 for where it is in the code.,Medium,buyer,Done
+7,1,Story,Place an order,See README section 3 for where it is in the code.,Medium,buyer,Done
+8,1,Story,"Shipping addresses (many, one default)",See README section 3 for where it is in the code.,Medium,buyer,Done
+9,1,Story,Payment: PayPal (simulated) and COD,See README section 3 for where it is in the code.,Medium,buyer,Done
+10,1,Story,Order history with status and details,See README section 3 for where it is in the code.,Medium,buyer,Done
+11,1,Story,Return request for an order,See README section 3 for where it is in the code.,Medium,buyer,Done
+12,1,Story,Product review (stars + comment),See README section 3 for where it is in the code.,Medium,buyer,Done
+13,1,Story,Use a coupon at checkout,See README section 3 for where it is in the code.,Medium,buyer,Done
+14,1,Story,"System notifications (orders, promotions, feedback)",See README section 3 for where it is in the code.,Medium,buyer,Done
+15,1,Story,"Security: password hash, JWT, CSRF, SSL",See README section 3 for where it is in the code.,Medium,buyer,Done
+16,1,Story,Search and product pages under 1 second,See README section 3 for where it is in the code.,Medium,buyer,Done
+17,1,Story,Responsive layout for mobile,See README section 3 for where it is in the code.,Medium,buyer,Done
+18,1,Story,Scale for many users at the same time,See README section 3 for where it is in the code.,Medium,buyer,Done
+19,1,Story,"Detailed logs, client vs server errors",See README section 3 for where it is in the code.,Medium,buyer,Done
+20,,Epic,Seller,Requirement group: Seller.,Medium,seller,In Progress
+21,20,Story,Switch to seller mode (verified sellers only),See README section 3 for where it is in the code.,Medium,seller,Done
+22,20,Story,"Store profile (name, banner, description)",See README section 3 for where it is in the code.,Medium,seller,Done
+23,20,Story,List a product with image upload,See README section 3 for where it is in the code.,Medium,seller,Done
+24,20,Story,"Manage products (edit, hide, delete)",See README section 3 for where it is in the code.,Medium,seller,Done
+25,20,Story,Inventory and stock left,See README section 3 for where it is in the code.,Medium,seller,Done
+26,20,Story,Coupons for a product,See README section 3 for where it is in the code.,Medium,seller,Done
+27,20,Story,Confirm order and print a shipping label (simulated),See README section 3 for where it is in the code.,Medium,seller,Done
+28,20,Story,Update order status (delivered / failed),See README section 3 for where it is in the code.,Medium,seller,Done
+29,20,Story,See product reviews,See README section 3 for where it is in the code.,Medium,seller,Done
+30,20,Story,Reply to feedback / send feedback to the system,See README section 3 for where it is in the code.,Medium,seller,Done
+31,20,Story,Sales report by week / month,See README section 3 for where it is in the code.,Medium,seller,Done
+32,20,Story,Manage cases on sold orders,See README section 3 for where it is in the code.,Medium,seller,Done
+33,20,Story,Anti-spam: rate limit on listings,See README section 3 for where it is in the code.,Medium,seller,Done
+34,20,Story,Anti-spam: reCAPTCHA on sign-up and new listings,See README section 3 for where it is in the code.,Medium,seller,Done
+35,20,Story,Fast dashboard with hundreds of products,See README section 3 for where it is in the code.,Medium,seller,Done
+36,20,Story,Detailed logs when listing / selling,See README section 3 for where it is in the code.,Medium,seller,Done
+37,20,Task,Get real reCAPTCHA keys for production,Create keys at google.com/recaptcha/admin; set Captcha__SiteKey / Captcha__SecretKey as secrets.,Medium,seller,To Do
+38,,Epic,Admin,Requirement group: Admin.,Medium,admin,In Progress
+39,38,Story,"Dashboard: users, products, orders",See README section 3 for where it is in the code.,Medium,admin,Done
+40,38,Story,"Users: approve new sellers, lock / unlock",See README section 3 for where it is in the code.,Medium,admin,Done
+41,38,Story,Products: hide or delete violations,See README section 3 for where it is in the code.,Medium,admin,Done
+42,38,Story,All orders,See README section 3 for where it is in the code.,Medium,admin,Done
+43,38,Story,Statistics by day / month / quarter,See README section 3 for where it is in the code.,Medium,admin,Done
+44,38,Story,Monitor reviews and feedback,See README section 3 for where it is in the code.,Medium,admin,Done
+45,38,Story,"Disputes: review, assign, decide",See README section 3 for where it is in the code.,Medium,admin,Done
+46,38,Story,Approve return requests,See README section 3 for where it is in the code.,Medium,admin,Done
+47,38,Story,E-mail / notification to all users,See README section 3 for where it is in the code.,Medium,admin,Done
+48,38,Story,Admin panel: internal IP or 2FA,See README section 3 for where it is in the code.,Medium,admin,Done
+49,38,Story,"Admin roles (super, monitor, support)",See README section 3 for where it is in the code.,Medium,admin,Done
+50,38,Story,Sensitive data in a separate encrypted log,See README section 3 for where it is in the code.,Medium,admin,Done
+51,,Epic,Payment and shipping,Requirement group: Payment and shipping.,Medium,payment,In Progress
+52,51,Story,"Payment module (PayPal sim, COD), plug-in",See README section 3 for where it is in the code.,Medium,payment,Done
+53,51,Story,Shipping fee by area,See README section 3 for where it is in the code.,Medium,payment,Done
+54,51,Story,Carrier API (simulated): tracking number and status,See README section 3 for where it is in the code.,Medium,payment,Done
+55,51,Story,E-mail on payment success,See README section 3 for where it is in the code.,Medium,payment,Done
+56,51,Story,E-mail on order status change,See README section 3 for where it is in the code.,Medium,payment,Done
+57,51,Story,Auto-cancel unpaid orders,See README section 3 for where it is in the code.,Medium,payment,Done
+58,51,Story,Order total: items + shipping - coupon,See README section 3 for where it is in the code.,Medium,payment,Done
+59,51,Story,Payment and carrier APIs need auth token / secret key,See README section 3 for where it is in the code.,Medium,payment,Done
+60,51,Story,Payment confirmation under 2 seconds,See README section 3 for where it is in the code.,Medium,payment,Done
+61,51,Story,Retry when the carrier API fails,See README section 3 for where it is in the code.,Medium,payment,Done
+62,51,Story,Log transaction IDs and errors between modules,See README section 3 for where it is in the code.,Medium,payment,Done
+63,,Epic,"Chat, reviews and cases","Requirement group: Chat, reviews and cases.",Medium,interaction,In Progress
+64,63,Story,Real-time chat buyer <-> seller (SignalR),See README section 3 for where it is in the code.,Medium,interaction,Done
+65,63,Story,Chat history saved,See README section 3 for where it is in the code.,Medium,interaction,Done
+66,63,Story,Review after a received order,See README section 3 for where it is in the code.,Medium,interaction,Done
+67,63,Story,Average rating on each product,See README section 3 for where it is in the code.,Medium,interaction,Done
+68,63,Story,Seller reputation from positive feedback,See README section 3 for where it is in the code.,Medium,interaction,Done
+69,63,Story,Open a case (reason + text),See README section 3 for where it is in the code.,Medium,interaction,Done
+70,63,Story,Manage sent / received cases,See README section 3 for where it is in the code.,Medium,interaction,Done
+71,63,Story,Cases connected to the admin system,See README section 3 for where it is in the code.,Medium,interaction,Done
+72,63,Story,Chat over SSL and encrypted in the database,See README section 3 for where it is in the code.,Medium,interaction,Done
+73,63,Story,No data lost on reload,See README section 3 for where it is in the code.,Medium,interaction,Done
+74,,Epic,eBay business rules,Requirement group: eBay business rules.,Medium,business-rules,In Progress
+75,74,Story,Proxy bidding and auction end handling,See README section 3 for where it is in the code.,Medium,business-rules,Done
+76,74,Story,Transaction feedback,See README section 3 for where it is in the code.,Medium,business-rules,Done
+77,74,Story,Returns and cases (money back guarantee),See README section 3 for where it is in the code.,Medium,business-rules,Done
+78,74,Story,Seller balance and fees,See README section 3 for where it is in the code.,Medium,business-rules,Done
+79,74,Story,Limits for new sellers,See README section 3 for where it is in the code.,Medium,business-rules,Done
+80,74,Task,Per-listing shipping and handling time,Next business rule candidate.,Medium,business-rules,To Do
+81,,Epic,DevOps and quality,Requirement group: DevOps and quality.,Medium,devops,In Progress
+82,81,Story,Load balance with Nginx (docker compose),See README section 3 for where it is in the code.,Medium,devops,Done
+83,81,Story,Rate limiting (app + Nginx),See README section 3 for where it is in the code.,Medium,devops,Done
+84,81,Story,CI/CD with GitHub Actions,See README section 3 for where it is in the code.,Medium,devops,Done
+85,81,Story,JMeter load test (every page under 1 s),See README section 3 for where it is in the code.,Medium,devops,Done
+86,81,Story,OWASP ZAP security scan in CI,See README section 3 for where it is in the code.,Medium,devops,Done
+87,81,Story,Zero downtime deploy (Kubernetes rolling update),See README section 3 for where it is in the code.,Medium,devops,Done
+88,81,Task,Push the project to GitHub and check the first CI run,"Make the repository, push main, read the stack-test job (ZAP and JMeter reports).",High,devops,To Do
+89,81,Task,Install WSL 2 and run the Docker stack on a team computer,"Admin PowerShell: wsl --install, restart, start Docker Desktop, docker compose up --build.",Medium,devops,To Do
+90,81,Task,Read the ZAP report and fix the findings,Decide which alerts to fix and which to set to IGNORE or FAIL in deploy/zap/rules.tsv.,High,devops,To Do
+91,81,Task,Add a Content-Security-Policy header,"Allow self, Google reCAPTCHA and the image hosts; test every page.",Medium,devops,To Do
+92,81,Task,Deploy to a Kubernetes cluster,Needs a cluster and a KUBE_CONFIG secret; turn on the kubectl step in ci.yml.,Low,devops,To Do

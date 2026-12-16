@@ -1,0 +1,238 @@
+@page "{id:int}"
+@model CloneEbay.Web.Pages.Orders.DetailsModel
+@{
+    var o = Model.Order;
+    ViewData["Title"] = $"Order #{o.Id}";
+    var flow = new[] { "Pending", "Processing", "Confirmed", "Shipped", "Delivered" };
+    var idx = Array.IndexOf(flow, o.Status);
+    var ship = o.Shipments.OrderByDescending(s => s.Id).FirstOrDefault();
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h1 class="h4 mb-0">Order #@o.Id <partial name="_StatusBadge" model="o.Status" /></h1>
+    <div class="d-flex gap-2 no-print">
+        @if (Model.IsBuyer && o.Status == OrderStatuses.Pending && !Model.NeedsAuctionPayment)
+        {
+            <form method="post" asp-page-handler="Pay" asp-route-id="@o.Id"><button class="btn btn-primary btn-sm">Pay now</button></form>
+        }
+        @if (Model.IsBuyer && o.Source == OrderSources.Cart && o.Status is "Pending" or "Processing")
+        {
+            <form method="post" asp-page-handler="Cancel" asp-route-id="@o.Id" onsubmit="return confirm('Cancel this order?')"><button class="btn btn-outline-danger btn-sm">Cancel order</button></form>
+        }
+        @if (Model.IsBuyer && o.Status is not ("Pending" or "Cancelled"))
+        {
+            <a class="btn btn-outline-warning btn-sm" href="/Cases/Open?orderId=@o.Id">Return or report a problem</a>
+        }
+        @if (Model.IsBuyer && o.SellerId != null)
+        {
+            <a class="btn btn-outline-secondary btn-sm" href="/Chat?with=@o.SellerId"><i class="bi bi-chat-dots"></i> Contact seller</a>
+        }
+    </div>
+</div>
+<div class="small text-muted mb-3">
+    Placed on @o.OrderDate?.ToString("dd/MM/yyyy HH:mm") · Seller: <a href="/Stores/Details/@o.SellerId">@(o.Seller?.Store?.StoreName ?? o.Seller?.Username)</a>
+    @if (o.Source != OrderSources.Cart)
+    {
+        <span> · <span class="badge bg-danger">@(o.Source switch { "BuyItNow" => "Buy it now (auction)", "SecondChance" => "Second chance offer", _ => "Auction win" })</span></span>
+    }
+</div>
+@if (o.Status == OrderStatuses.Pending && o.PaymentDueAt != null)
+{
+    <div class="alert alert-warning py-2">Pay before <b>@o.PaymentDueAt.Value.ToString("dd/MM/yyyy HH:mm")</b>.
+        @if (o.Source != OrderSources.Cart) { <span>If you do not pay in time, the order is cancelled and you get an unpaid item strike. Too many strikes stop you from bidding.</span> }
+        else { <span>After that, the order is cancelled automatically.</span> }
+    </div>
+}
+@if (o.Status == OrderStatuses.Cancelled && !string.IsNullOrEmpty(o.CancelReason))
+{
+    <div class="alert alert-secondary py-2">Cancelled: @o.CancelReason.</div>
+}
+@if (Model.NeedsAuctionPayment)
+{
+    <div class="panel mb-3 border-primary">
+        <h2 class="h6">Complete your purchase</h2>
+        @if (Model.Addresses.Count == 0)
+        {
+            <p class="mb-0">Add a shipping address first: <a href="/Account/Addresses?returnUrl=/Orders/Details/@o.Id">Addresses</a>.</p>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="PayAuction" asp-route-id="@o.Id" class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label small" for="addressId">Ship to</label>
+                    <select id="addressId" name="addressId" class="form-select">
+                        @foreach (var a in Model.Addresses)
+                        {
+                            var fee = CloneEbay.Services.Orders.Pricing.ShippingFee(a, o.Subtotal);
+                            <option value="@a.Id" selected="@(a.Id == o.AddressId)">@a.FullName – @a.ToString() (shipping $@fee.ToString("0.00"))</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small" for="method">Payment</label>
+                    <select id="method" name="method" class="form-select">
+                        <option value="PayPal">PayPal</option>
+                        <option value="COD">Cash on delivery</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-grid"><button class="btn btn-primary">Pay now</button></div>
+            </form>
+        }
+    </div>
+}
+
+@if (idx >= 0)
+{
+    <ul class="timeline mb-3">
+        @for (var i = 0; i < flow.Length; i++)
+        {
+            <li class="@(i <= idx ? "done" : "")">@flow[i]</li>
+        }
+    </ul>
+}
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="panel mb-3">
+            <h2 class="h6">Items</h2>
+            <table class="table align-middle mb-0">
+                <tbody>
+                @foreach (var i in o.Items)
+                {
+                    <tr>
+                        <td style="width:64px"><img src="@i.Product?.MainImage" width="56" height="56" class="rounded object-fit-cover" alt="" onerror="this.src='/img/placeholder.svg'" /></td>
+                        <td>
+                            <a href="/Products/Details/@i.ProductId">@i.Product?.Title</a>
+                            <div class="small text-muted">$@i.UnitPrice?.ToString("0.00") × @i.Quantity</div>
+                            @if (i.ProductId != null && Model.Reviewable.Contains(i.ProductId.Value))
+                            {
+                                <form method="post" asp-page-handler="Review" asp-route-id="@o.Id" class="d-flex flex-wrap gap-1 mt-1 no-print">
+                                    <input type="hidden" name="productId" value="@i.ProductId" />
+                                    <select name="rating" class="form-select form-select-sm" style="width:auto" aria-label="Rating">
+                                        @for (var s = 5; s >= 1; s--) { <option value="@s">@s ★</option> }
+                                    </select>
+                                    <input name="comment" class="form-control form-control-sm" style="max-width:260px" placeholder="Write a review" maxlength="1000" />
+                                    <button class="btn btn-sm btn-outline-primary">Send review</button>
+                                </form>
+                            }
+                        </td>
+                        <td class="text-end fw-semibold">$@(((i.UnitPrice ?? 0) * (i.Quantity ?? 0)).ToString("0.00"))</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @{ var fb = Model.Feedback; }
+        @if (Model.IsBuyer && (fb.FromBuyer != null || fb.FromSeller != null || fb.BuyerCannotLeave == null))
+        {
+            <div class="panel mb-3 no-print" id="feedback">
+                <h2 class="h6">Feedback</h2>
+                @if (fb.FromBuyer == null && fb.BuyerCannotLeave == null)
+                {
+                    <p class="small text-muted mb-2">Rate this transaction with the seller. Other members see your rating and comment.
+                        The detailed seller ratings are private: only their average is public.</p>
+                    <form method="post" asp-page-handler="Feedback" asp-route-id="@o.Id">
+                        <div class="d-flex gap-3 mb-2">
+                            <div class="form-check"><input class="form-check-input" type="radio" name="rating" id="fbPos" value="1" checked /><label class="form-check-label" for="fbPos"><partial name="_RatingIcon" model="1" /> Positive</label></div>
+                            <div class="form-check"><input class="form-check-input" type="radio" name="rating" id="fbNeu" value="0" /><label class="form-check-label" for="fbNeu"><partial name="_RatingIcon" model="0" /> Neutral</label></div>
+                            <div class="form-check"><input class="form-check-input" type="radio" name="rating" id="fbNeg" value="-1" /><label class="form-check-label" for="fbNeg"><partial name="_RatingIcon" model="-1" /> Negative</label></div>
+                        </div>
+                        <textarea name="comment" class="form-control mb-2" rows="2" maxlength="500" required placeholder="Tell other buyers about this transaction"></textarea>
+                        <div class="row g-2 mb-2">
+                            <partial name="_StarSelect" model='("itemAsDescribed", "Accurate description")' />
+                            <partial name="_StarSelect" model='("communication", "Communication")' />
+                            <partial name="_StarSelect" model='("shippingTime", "Shipping time")' />
+                            @if (fb.FreeShipping)
+                            {
+                                <div class="col-sm-6 col-lg-3 small text-muted">Shipping charges: free shipping gets 5 ★.<input type="hidden" name="shippingCharges" value="5" /></div>
+                            }
+                            else
+                            {
+                                <partial name="_StarSelect" model='("shippingCharges", "Shipping charges")' />
+                            }
+                        </div>
+                        <button class="btn btn-primary btn-sm">Leave feedback</button>
+                    </form>
+                }
+                @if (fb.FromBuyer != null)
+                {
+                    var f = fb.FromBuyer;
+                    <div class="small mb-2"><b>Your feedback:</b> <partial name="_RatingIcon" model="f.Rating" /> @CloneEbay.Data.Entities.FeedbackRatings.Name(f.Rating) – @f.Comment
+                        <span class="text-muted">(@f.CreatedAt.ToString("dd/MM/yyyy")@(f.RevisedAt != null ? ", revised" : ""))</span>
+                        @if (f.IsHidden) { <span class="badge bg-secondary">removed by admin</span> }
+                        @if (f.Reply != null) { <div class="ps-2 border-start mt-1">Seller reply: @f.Reply</div> }
+                    </div>
+                    @if (fb.BuyerCanRevise)
+                    {
+                        <div class="alert alert-info small py-2">
+                            <b>The seller asks you to revise your feedback:</b> @f.RevisionReason
+                            You can change it until @fb.ReviseUntil?.ToString("dd/MM/yyyy"). You do not have to.
+                            <form method="post" asp-page-handler="Revise" asp-route-id="@o.Id" class="d-flex flex-wrap gap-2 mt-2">
+                                <input type="hidden" name="feedbackId" value="@f.Id" />
+                                <select name="rating" class="form-select form-select-sm" style="width:auto" aria-label="New rating">
+                                    <option value="1">Positive</option>
+                                    @if (f.Rating < 0) { <option value="0">Neutral</option> }
+                                </select>
+                                <input name="comment" class="form-control form-control-sm" style="max-width:340px" maxlength="500" required placeholder="New comment" />
+                                <button class="btn btn-sm btn-primary">Revise feedback</button>
+                            </form>
+                        </div>
+                    }
+                }
+                else if (fb.BuyerCannotLeave != null)
+                {
+                    <div class="small text-muted mb-2">@fb.BuyerCannotLeave</div>
+                }
+                @if (fb.FromSeller != null)
+                {
+                    var f = fb.FromSeller;
+                    <div class="small"><b>Seller's feedback for you:</b> <partial name="_RatingIcon" model="f.Rating" /> @f.Comment <span class="text-muted">(@f.CreatedAt.ToString("dd/MM/yyyy"))</span></div>
+                    @if (f.Reply != null) { <div class="small ps-2 border-start">Your reply: @f.Reply</div> }
+                    else if (!f.IsHidden)
+                    {
+                        <form method="post" asp-page-handler="Reply" asp-route-id="@o.Id" class="d-flex gap-2 mt-1">
+                            <input type="hidden" name="feedbackId" value="@f.Id" />
+                            <input name="reply" class="form-control form-control-sm" style="max-width:340px" maxlength="500" required placeholder="Reply (optional)" />
+                            <button class="btn btn-sm btn-outline-secondary">Reply</button>
+                        </form>
+                    }
+                }
+            </div>
+        }
+
+        <partial name="_OrderCases" model="(Model.Returns, Model.Disputes)" />
+    </div>
+    <div class="col-lg-4">
+        <div class="panel mb-3">
+            <h2 class="h6">Summary</h2>
+            <div class="d-flex justify-content-between"><span>Items</span><span>$@o.Subtotal.ToString("0.00")</span></div>
+            <div class="d-flex justify-content-between"><span>Shipping</span><span>$@o.ShippingFee.ToString("0.00")</span></div>
+            @if (o.DiscountAmount > 0)
+            {
+                <div class="d-flex justify-content-between text-success"><span>Coupon @o.CouponCode</span><span>-$@o.DiscountAmount.ToString("0.00")</span></div>
+            }
+            <div class="d-flex justify-content-between fw-bold border-top pt-1 mt-1"><span>Total</span><span>$@o.TotalPrice?.ToString("0.00")</span></div>
+        </div>
+        @if (o.RefundedAmount > 0)
+        {
+            <div class="alert alert-success py-2 small">Refunded to the buyer: <b>$@o.RefundedAmount.ToString("0.00")</b></div>
+        }
+        <div class="panel mb-3">
+            <h2 class="h6">Payment</h2>
+            @foreach (var p in o.Payments)
+            {
+                <div class="small">@p.Method · <partial name="_StatusBadge" model="p.Status" /> @(p.PaidAt != null ? "· " + p.PaidAt.Value.ToString("dd/MM HH:mm") : "")</div>
+                @if (!string.IsNullOrEmpty(p.TransactionId)) { <div class="small text-muted">Transaction: <code>@p.TransactionId</code></div> }
+            }
+        </div>
+        <div class="panel mb-3">
+            <h2 class="h6">Ship to</h2>
+            <div class="small"><b>@o.Address?.FullName</b> · @o.Address?.Phone<br />@o.Address?.ToString()</div>
+            @if (ship != null)
+            {
+                <hr />
+                <div class="small">Carrier: @ship.Carrier<br />Tracking: <code>@ship.TrackingNumber</code><br />Status: @ship.Status<br />Expected: @ship.EstimatedArrival?.ToString("dd/MM/yyyy")</div>
+            }
+        </div>
+    </div>
+</div>

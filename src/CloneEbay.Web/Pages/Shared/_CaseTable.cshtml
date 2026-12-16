@@ -1,0 +1,31 @@
+@model (List<CloneEbay.Services.Cases.CaseRow> Rows, bool AsBuyer)
+@if (Model.Rows.Count == 0)
+{
+    <p class="text-muted small mb-0">No returns or cases.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Type</th><th>Order</th><th>Reason</th><th>@(Model.AsBuyer ? "Seller" : "Buyer")</th><th>Opened</th><th>Status</th><th>Next step</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                var late = r.NextDeadline != null && r.NextDeadline < DateTime.Now;
+                <tr>
+                    <td>@r.Kind #@r.Id</td>
+                    <td><a href="/Orders/Details/@r.OrderId">#@r.OrderId</a><div class="small text-muted text-truncate" style="max-width:180px">@r.Title</div></td>
+                    <td class="small">@r.Reason</td>
+                    <td class="small">@(Model.AsBuyer ? r.SellerName : r.BuyerName)</td>
+                    <td class="small">@r.CreatedAt.ToString("dd/MM/yyyy")</td>
+                    <td><partial name="_StatusBadge" model="r.Status" />@if (r.Outcome != null) { <div class="small text-muted">@r.Outcome</div> }</td>
+                    <td class="small">@r.NextStep
+                        @if (r.NextDeadline != null) { <div class="@(late ? "text-danger" : "text-muted")">by @r.NextDeadline.Value.ToString("dd/MM HH:mm")@(late ? " (late)" : "")</div> }
+                    </td>
+                    <td><a href="/Cases/@(r.Kind == "Return" ? "Return" : "NotReceived")/@r.Id" class="btn btn-sm btn-outline-primary">Open</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

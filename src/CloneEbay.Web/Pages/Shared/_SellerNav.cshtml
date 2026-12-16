@@ -1,0 +1,22 @@
+@{
+    var path = Context.Request.Path.Value ?? "";
+    string A(string p) => (p == "/Seller" ? path.Equals("/Seller", StringComparison.OrdinalIgnoreCase) || path.Equals("/Seller/Index", StringComparison.OrdinalIgnoreCase)
+        : path.StartsWith(p, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+}
+<div class="list-group side-nav mb-3">
+    <div class="list-group-item fw-bold"><i class="bi bi-shop"></i> Seller hub</div>
+    <a class="list-group-item list-group-item-action @A("/Seller")" href="/Seller"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Products")" href="/Seller/Products"><i class="bi bi-grid me-2"></i>Products</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Inventory")" href="/Seller/Inventory"><i class="bi bi-boxes me-2"></i>Inventory</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Auctions")" href="/Seller/Auctions"><i class="bi bi-hammer me-2"></i>Auctions</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Orders")" href="/Seller/Orders"><i class="bi bi-receipt me-2"></i>Orders</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Coupons")" href="/Seller/Coupons"><i class="bi bi-ticket-perforated me-2"></i>Coupons</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Reviews")" href="/Seller/Reviews"><i class="bi bi-star me-2"></i>Product reviews</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Feedback")" href="/Seller/Feedback"><i class="bi bi-hand-thumbs-up me-2"></i>Feedback</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Limits")" href="/Seller/Limits"><i class="bi bi-speedometer me-2"></i>Selling limits</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Finances")" href="/Seller/Finances"><i class="bi bi-wallet2 me-2"></i>Payments</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Reports")" href="/Seller/Reports"><i class="bi bi-bar-chart me-2"></i>Sales reports</a>
+    <a class="list-group-item list-group-item-action" href="/Cases"><i class="bi bi-arrow-counterclockwise me-2"></i>Returns &amp; cases</a>
+    <a class="list-group-item list-group-item-action @A("/Seller/Store")" href="/Seller/Store"><i class="bi bi-brush me-2"></i>Store profile</a>
+    <a class="list-group-item list-group-item-action" href="/"><i class="bi bi-bag me-2"></i>Back to buying</a>
+</div>

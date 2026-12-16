@@ -1,0 +1,86 @@
+@page "{id:int}"
+@model CloneEbay.Web.Pages.Members.FeedbackModel
+@{
+    var d = Model.Data;
+    ViewData["Title"] = "Feedback for " + d.DisplayName;
+    var star = d.All.Star;
+    string Bar(double v) => (v / 5 * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="panel mb-3 d-flex flex-wrap gap-4 align-items-center">
+    <div>
+        <h1 class="h4 mb-1">Feedback for @d.DisplayName</h1>
+        <div class="small text-muted">Member since @d.User.CreatedAt?.ToString("MMM yyyy")
+            @if (d.Store != null) { <span>· <a href="/Stores/Details/@d.User.Id">Visit store</a></span> }</div>
+    </div>
+    <div class="ms-auto text-center">
+        <div class="display-6 fw-bold">@d.All.Score @if (star != null) { <i class="bi bi-star-fill" style="color:@star.Color" title="@star.Name"></i> }</div>
+        <div class="small text-muted">Feedback score @(star != null ? "· " + star.Name : "")</div>
+    </div>
+    <div class="text-center">
+        <div class="display-6 fw-bold">@(d.All.PositivePercent?.ToString("0.#") ?? "–")%</div>
+        <div class="small text-muted">Positive feedback (12 months)</div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <h2 class="h6">Feedback ratings</h2>
+            <table class="table table-sm mb-1 text-center">
+                <thead><tr><th class="text-start"></th><th>1 month</th><th>6 months</th><th>12 months</th></tr></thead>
+                <tbody>
+                    <tr><td class="text-start"><partial name="_RatingIcon" model="1" /> Positive</td><td>@d.All.Month1.Positive</td><td>@d.All.Month6.Positive</td><td>@d.All.Month12.Positive</td></tr>
+                    <tr><td class="text-start"><partial name="_RatingIcon" model="0" /> Neutral</td><td>@d.All.Month1.Neutral</td><td>@d.All.Month6.Neutral</td><td>@d.All.Month12.Neutral</td></tr>
+                    <tr><td class="text-start"><partial name="_RatingIcon" model="-1" /> Negative</td><td>@d.All.Month1.Negative</td><td>@d.All.Month6.Negative</td><td>@d.All.Month12.Negative</td></tr>
+                </tbody>
+            </table>
+            <div class="small text-muted">Score as a seller: @d.AsSeller.Score · as a buyer: @d.AsBuyer.Score. The same member counts once per week.</div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="panel h-100">
+            <h2 class="h6">Detailed seller ratings <span class="text-muted small">(last 12 months, @d.SellerRatings.Count ratings)</span></h2>
+            @if (d.SellerRatings.Count == 0) { <p class="text-muted small mb-0">No detailed ratings yet.</p> }
+            else
+            {
+                foreach (var (label, v) in new[] { ("Accurate description", d.SellerRatings.ItemAsDescribed), ("Communication", d.SellerRatings.Communication),
+                                                   ("Shipping time", d.SellerRatings.ShippingTime), ("Shipping charges", d.SellerRatings.ShippingCharges) })
+                {
+                    <div class="d-flex align-items-center gap-2 small mb-1">
+                        <span style="width:150px">@label</span>
+                        <div class="progress flex-grow-1" style="height:8px"><div class="progress-bar" style="width:@Bar(v)%"></div></div>
+                        <span style="width:30px">@v.ToString("0.0")</span>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-0">
+    <li class="nav-item"><a class="nav-link @(d.Tab == "seller" ? "active" : "")" href="?tab=seller">Received as seller</a></li>
+    <li class="nav-item"><a class="nav-link @(d.Tab == "buyer" ? "active" : "")" href="?tab=buyer">Received as buyer</a></li>
+    <li class="nav-item"><a class="nav-link @(d.Tab == "left" ? "active" : "")" href="?tab=left">Left for others</a></li>
+</ul>
+<div class="panel border-top-0 rounded-top-0">
+    @if (d.Rows.Count == 0) { <p class="text-muted mb-0">No feedback here yet.</p> }
+    @foreach (var r in d.Rows)
+    {
+        <div class="border-bottom py-2">
+            <div class="d-flex gap-2">
+                <partial name="_RatingIcon" model="r.Rating" />
+                <div class="flex-grow-1">
+                    <div>@r.Comment @if (r.Revised) { <span class="badge text-bg-light border">revised</span> }</div>
+                    <div class="small text-muted">
+                        @(d.Tab == "left" ? "For" : "From")
+                        @if (r.OtherId != null) { <a href="/Members/Feedback/@r.OtherId">@r.OtherName</a> } else { <span>@r.OtherName</span> }
+                        · @r.CreatedAt.ToString("dd/MM/yyyy")
+                        · @if (r.ProductId != null) { <a href="/Products/Details/@r.ProductId">@r.ItemTitle</a> } else { <span>@r.ItemTitle</span> }
+                        (US $@r.Price.ToString("0.00"))
+                    </div>
+                    @if (r.Reply != null) { <div class="small mt-1 ps-2 border-start"><b>Reply:</b> @r.Reply</div> }
+                </div>
+            </div>
+        </div>
+    }
+</div>

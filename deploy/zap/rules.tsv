@@ -1,0 +1,3 @@
+# OWASP ZAP baseline rules: <id>	<IGNORE|WARN|FAIL>	<reason>
+# Each rule is WARN by default. Change a rule to FAIL when the team wants the CI to stop on it.
+10202	WARN	Absence of anti-CSRF tokens: Razor Pages add them to forms that change data; GET search forms need none.

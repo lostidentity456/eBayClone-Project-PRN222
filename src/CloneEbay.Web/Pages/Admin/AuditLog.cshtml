@@ -1,0 +1,28 @@
+@page
+@model CloneEbay.Web.Pages.Admin.AuditLogModel
+@{
+    ViewData["Title"] = "Secure audit log";
+}
+<h1 class="h4">Secure audit log</h1>
+<p class="small text-muted">Sensitive events (sign-in, payments, admin actions) are written to <code>logs/secure</code>. Each line is encrypted with ASP.NET Core Data Protection. Only super admins can read it here. Reading the log is also logged.</p>
+<form method="get" class="d-flex gap-2 mb-3">
+    <select name="day" class="form-select form-select-sm" style="width:auto">
+        @foreach (var d in Model.Days) { <option value="@d.ToString("yyyy-MM-dd")" selected="@(d == Model.Day)">@d.ToString("dd/MM/yyyy")</option> }
+    </select>
+    <select name="category" class="form-select form-select-sm" style="width:auto">
+        <option value="">All</option>
+        @foreach (var c in new[] { "login", "account", "payment", "order", "admin" }) { <option selected="@(HttpContext.Request.Query["category"] == c)">@c</option> }
+    </select>
+    <button class="btn btn-sm btn-outline-secondary">Show</button>
+</form>
+<div class="panel p-0">
+    <table class="table table-sm mb-0 small font-monospace">
+        <thead class="table-light"><tr><th>Time</th><th>Category</th><th>Event</th></tr></thead>
+        <tbody>
+        @foreach (var l in Model.Lines)
+        {
+            <tr class="@(l.Message.Contains("FAILED") || l.Message.Contains("LOCKED") ? "table-warning" : "")"><td class="text-nowrap">@l.Time.ToString("HH:mm:ss")</td><td>@l.Category</td><td>@l.Message</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

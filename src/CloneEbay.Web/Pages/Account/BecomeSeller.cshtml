@@ -1,0 +1,28 @@
+@page
+@model CloneEbay.Web.Pages.Account.BecomeSellerModel
+@{
+    ViewData["Title"] = "Start selling";
+    var s = Model.Account.SellerStatus;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="panel">
+            <h1 class="h4"><i class="bi bi-shop text-primary"></i> Start selling on CloneEbay</h1>
+            <p class="text-muted">Only verified sellers can list products. Send this form; an admin checks it and opens your seller mode.</p>
+            @if (s == SellerStatuses.Pending)
+            {
+                <div class="alert alert-info">Your request for <b>@Model.Account.Store?.StoreName</b> is waiting for approval. We will send you a notification.</div>
+            }
+            else
+            {
+                @if (s == SellerStatuses.Rejected) { <div class="alert alert-warning">Your last request was rejected. You can update it and send it again.</div> }
+                @if (!Model.Account.IsEmailVerified) { <div class="alert alert-warning">Please <a href="/Account/Profile">confirm your e-mail</a> first.</div> }
+                <form method="post">
+                    <div class="mb-2"><label asp-for="StoreName" class="form-label"></label><input asp-for="StoreName" class="form-control" /><span asp-validation-for="StoreName" class="text-danger small"></span></div>
+                    <div class="mb-3"><label asp-for="Description" class="form-label">What do you sell?</label><textarea asp-for="Description" rows="4" class="form-control"></textarea></div>
+                    <button class="btn btn-primary" disabled="@(!Model.Account.IsEmailVerified)">Send request</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

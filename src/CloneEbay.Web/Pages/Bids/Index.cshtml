@@ -1,0 +1,97 @@
+@page
+@model CloneEbay.Web.Pages.Bids.IndexModel
+@{
+    ViewData["Title"] = "My bids";
+    var d = Model.Data;
+}
+<h1 class="h4 mb-3">My bids</h1>
+@if (d.UnpaidStrikes > 0)
+{
+    <div class="alert alert-danger">You have <b>@d.UnpaidStrikes</b> unpaid item strike(s) in the last 12 months. Too many strikes stop you from bidding.</div>
+}
+
+@if (d.Offers.Count > 0)
+{
+    <div class="panel mb-3 border-warning">
+        <h2 class="h5">Second chance offers</h2>
+        <p class="small text-muted">The winner did not buy the item, so the seller offers it to you for your highest bid.</p>
+        @foreach (var o in d.Offers)
+        {
+            <div class="d-flex flex-wrap align-items-center gap-3 border-top py-2">
+                <img src="@o.Image" width="56" height="56" class="rounded object-fit-cover" alt="" onerror="this.src='/img/placeholder.svg'" />
+                <div class="flex-grow-1">
+                    <a href="/Products/Details/@o.Offer.ProductId">@o.Title</a>
+                    <div class="small">Price <b>$@o.Offer.Price.ToString("0.00")</b> · ends @o.Offer.ExpiresAt.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+                <form method="post" asp-page-handler="Offer" class="d-flex gap-2">
+                    <input type="hidden" name="offerId" value="@o.Offer.Id" />
+                    <button name="accept" value="true" class="btn btn-success btn-sm">Buy for $@o.Offer.Price.ToString("0.00")</button>
+                    <button name="accept" value="false" class="btn btn-outline-secondary btn-sm">Decline</button>
+                </form>
+            </div>
+        }
+    </div>
+}
+
+<div class="panel mb-3">
+    <h2 class="h5">Active auctions</h2>
+    @if (d.Active.Count == 0) { <p class="text-muted mb-0">You have no bids on live auctions. <a href="/Products?Format=auction">Find auctions</a>.</p> }
+    else
+    {
+        <table class="table align-middle mb-0">
+            <thead><tr><th></th><th>Item</th><th>Current price</th><th>Your maximum</th><th>Ends</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var r in d.Active)
+            {
+                <tr>
+                    <td style="width:64px"><img src="@r.Image" width="56" height="56" class="rounded object-fit-cover" alt="" onerror="this.src='/img/placeholder.svg'" /></td>
+                    <td><a href="/Products/Details/@r.ProductId">@r.Title</a></td>
+                    <td>$@r.Price.ToString("0.00")</td>
+                    <td>$@r.MyMax?.ToString("0.00")</td>
+                    <td><span data-countdown="@r.EndTime.ToString("o")"></span></td>
+                    <td><span class="badge @(r.State == "Highest bidder" ? "bg-success" : r.State == "Outbid" ? "bg-danger" : "bg-secondary")">@r.State</span>
+                        @if (r.State == "Outbid") { <a class="small ms-1" href="/Products/Details/@r.ProductId">Bid again</a> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>
+
+<div class="panel mb-3">
+    <h2 class="h5">Won and bought</h2>
+    @if (d.Won.Count == 0) { <p class="text-muted mb-0">Nothing yet.</p> }
+    else
+    {
+        <table class="table align-middle mb-0">
+            <thead><tr><th></th><th>Item</th><th>Price</th><th>How</th><th>Order</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in d.Won)
+            {
+                <tr>
+                    <td style="width:64px"><img src="@r.Image" width="56" height="56" class="rounded object-fit-cover" alt="" onerror="this.src='/img/placeholder.svg'" /></td>
+                    <td><a href="/Products/Details/@r.ProductId">@r.Title</a></td>
+                    <td>$@r.Price.ToString("0.00")</td>
+                    <td>@r.State</td>
+                    <td><a href="/Orders/Details/@r.OrderId">#@r.OrderId</a> <partial name="_StatusBadge" model="r.OrderStatus" /></td>
+                    <td>@if (r.OrderStatus == "Pending") { <a class="btn btn-primary btn-sm" href="/Orders/Details/@r.OrderId">Pay before @r.PaymentDueAt?.ToString("dd/MM HH:mm")</a> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>
+
+<div class="panel">
+    <h2 class="h5">Did not win</h2>
+    @if (d.Lost.Count == 0) { <p class="text-muted mb-0">Nothing here.</p> }
+    else
+    {
+        <ul class="list-unstyled mb-0">
+            @foreach (var r in d.Lost)
+            {
+                <li class="border-top py-1"><a href="/Products/Details/@r.ProductId">@r.Title</a> – ended @r.EndTime.ToString("dd/MM/yyyy"), final price $@r.Price.ToString("0.00"), your maximum $@r.MyMax?.ToString("0.00") · <span class="text-muted">@r.State</span></li>
+            }
+        </ul>
+    }
+</div>

@@ -1,0 +1,43 @@
+@page
+@model CloneEbay.Web.Pages.Orders.IndexModel
+@{
+    ViewData["Title"] = "My orders";
+}
+<h1 class="h4 mb-3">My orders</h1>
+@if (Model.NeedFeedback.Count > 0)
+{
+    <div class="alert alert-success py-2 small">You can leave feedback for @Model.NeedFeedback.Count order(s). Feedback helps other buyers.</div>
+}
+<ul class="nav nav-pills mb-3 flex-wrap small">
+    <li class="nav-item"><a class="nav-link @(Model.Status == null ? "active" : "")" href="/Orders">All</a></li>
+    @foreach (var s in OrderStatuses.All)
+    {
+        <li class="nav-item"><a class="nav-link @(Model.Status == s ? "active" : "")" href="/Orders?status=@s">@s</a></li>
+    }
+</ul>
+@if (Model.Orders.Items.Count == 0)
+{
+    <div class="panel text-center text-muted py-5">You have no orders here. <a href="/Products">Start shopping</a>.</div>
+}
+@foreach (var o in Model.Orders.Items)
+{
+    <div class="panel mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2 small text-muted border-bottom pb-2 mb-2">
+            <div>Order <b class="text-dark">#@o.Id</b> · @o.OrderDate?.ToString("dd/MM/yyyy HH:mm") · Seller: @(o.Seller?.Store?.StoreName ?? o.Seller?.Username)</div>
+            <div><partial name="_StatusBadge" model="o.Status" /> <b class="text-dark ms-2">$@o.TotalPrice?.ToString("0.00")</b></div>
+        </div>
+        @foreach (var i in o.Items)
+        {
+            <div class="d-flex gap-2 align-items-center mb-1">
+                <img src="@(i.Product?.MainImage)" width="48" height="48" class="rounded object-fit-cover" alt="" onerror="this.src='/img/placeholder.svg'" />
+                <a href="/Products/Details/@i.ProductId" class="flex-grow-1">@i.Product?.Title</a>
+                <span class="small">× @i.Quantity</span>
+            </div>
+        }
+        <div class="text-end mt-2">
+            @if (Model.NeedFeedback.Contains(o.Id)) { <a class="btn btn-sm btn-success" href="/Orders/Details/@o.Id#feedback"><i class="bi bi-hand-thumbs-up"></i> Leave feedback</a> }
+            <a class="btn btn-sm btn-outline-primary" href="/Orders/Details/@o.Id">View details</a>
+        </div>
+    </div>
+}
+<partial name="_Pager" model="new PagerModel(Model.Orders.Page, Model.Orders.TotalPages)" />

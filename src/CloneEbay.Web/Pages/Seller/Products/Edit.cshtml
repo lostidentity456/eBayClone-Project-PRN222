@@ -1,0 +1,73 @@
+@page "{id:int?}"
+@model CloneEbay.Web.Pages.Seller.Products.EditModel
+@{
+    ViewData["Title"] = Model.Input.Id == 0 ? "List an item" : "Edit item";
+    var imgs = (Model.Input.ImageUrls ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+<h1 class="h4 mb-3">@ViewData["Title"]</h1>
+<form method="post" enctype="multipart/form-data" class="panel">
+    <div asp-validation-summary="All" class="text-danger small"></div>
+    <input type="hidden" asp-for="Input.Id" />
+    <div class="row g-3">
+        <div class="col-md-8">
+            <div class="mb-2"><label asp-for="Input.Title" class="form-label"></label><input asp-for="Input.Title" class="form-control" /><span asp-validation-for="Input.Title" class="text-danger small"></span></div>
+            <div class="mb-2"><label asp-for="Input.Description" class="form-label"></label><textarea asp-for="Input.Description" rows="7" class="form-control"></textarea></div>
+            <div class="mb-2">
+                <label class="form-label" for="Uploads">Upload photos (JPG/PNG/WEBP, max 3 MB each, max 8)</label>
+                <input type="file" id="Uploads" name="Uploads" multiple accept="image/*" class="form-control" />
+            </div>
+            <div class="mb-2"><label asp-for="Input.ImageUrls" class="form-label"></label><textarea asp-for="Input.ImageUrls" rows="3" class="form-control form-control-sm font-monospace"></textarea>
+                <div class="form-text">The first image is the main image. Delete a line to remove an image.</div></div>
+            <div class="d-flex gap-2 flex-wrap">
+                @foreach (var i in imgs) { <img src="@i" width="80" height="80" class="rounded object-fit-cover border" alt="" onerror="this.src='/img/placeholder.svg'" /> }
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="mb-2"><label asp-for="Input.CategoryId" class="form-label"></label>
+                <select asp-for="Input.CategoryId" class="form-select" asp-items="@(new SelectList(Model.Categories, "Id", "Name"))"><option value="0">Choose…</option></select>
+                <span asp-validation-for="Input.CategoryId" class="text-danger small"></span></div>
+            <div class="mb-2"><label asp-for="Input.Condition" class="form-label"></label>
+                <select asp-for="Input.Condition" class="form-select"><option>New</option><option>Used</option><option>Refurbished</option></select></div>
+            <div class="mb-2"><label asp-for="Input.Price" class="form-label"></label><input asp-for="Input.Price" class="form-control" step="0.01" /><span asp-validation-for="Input.Price" class="text-danger small"></span></div>
+            <div class="mb-2"><label asp-for="Input.Quantity" class="form-label"></label><input asp-for="Input.Quantity" class="form-control" /></div>
+            <div class="form-check form-switch mb-2"><input asp-for="Input.IsAuction" class="form-check-input" id="isAuction" /><label asp-for="Input.IsAuction" class="form-check-label" for="isAuction"></label></div>
+            <div class="mb-2" id="auctionBox"><label asp-for="Input.AuctionEndTime" class="form-label"></label><input asp-for="Input.AuctionEndTime" type="datetime-local" class="form-control" />
+                <div class="form-text mb-2">For an auction the price is the start price and the quantity is 1.</div>
+                <label asp-for="Input.ReservePrice" class="form-label"></label><input asp-for="Input.ReservePrice" class="form-control" step="0.01" />
+                <span asp-validation-for="Input.ReservePrice" class="text-danger small"></span>
+                <div class="form-text mb-2">Bidders do not see it. If no bid reaches it, the item is not sold.</div>
+                <label asp-for="Input.BuyItNowPrice" class="form-label"></label><input asp-for="Input.BuyItNowPrice" class="form-control" step="0.01" />
+                <span asp-validation-for="Input.BuyItNowPrice" class="text-danger small"></span>
+                <div class="form-text">A buyer can buy at this price before the first bid. It must be at least 30% more than the start price.</div></div>
+        </div>
+    </div>
+    <hr />
+    <div class="small text-muted mb-2"><i class="bi bi-cash-coin"></i>
+        @if (Model.Input.Id == 0)
+        {
+            <span>Free listings left this month: <b>@Model.FreeListingsLeft</b>@(Model.FreeListingsLeft == 0 ? $" – this listing costs ${Model.InsertionFee:0.00}" : "").</span>
+        }
+        @if (Model.Estimate != null)
+        {
+            <span>If it sells at $@Model.Estimate.SaleTotal.ToString("0.00"): fees about $@Model.Estimate.TotalFees.ToString("0.00")
+                (@Model.Estimate.RatePercent.ToString("0.##")% + $@Model.Estimate.PerOrderFee.ToString("0.00")), you get about $@Model.Estimate.Net.ToString("0.00") (plus the shipping, minus its fee).</span>
+        }
+        <a href="/Seller/Finances?Tab=fees">Fee table</a>
+    </div>
+    @if (Model.Limits is { Limits.Unlimited: false } lim)
+    {
+        <div class="small text-muted mb-2"><i class="bi bi-speedometer"></i> Selling limits (@lim.Limits.Tier.Name): left this month
+            <b>@lim.ItemsLeft items</b> and <b>$@lim.ValueLeft?.ToString("N2")</b>. <a href="/Seller/Limits">Higher limits</a></div>
+    }
+    @if (Model.Input.Id == 0) { <partial name="_Captcha" /> }
+    <button class="btn btn-primary">@(Model.Input.Id == 0 ? "List item" : "Save changes")</button>
+    <a href="/Seller/Products" class="btn btn-link">Cancel</a>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const cb = document.getElementById('isAuction'), box = document.getElementById('auctionBox');
+        const sync = () => box.style.display = cb.checked ? '' : 'none';
+        cb.addEventListener('change', sync); sync();
+    </script>
+}

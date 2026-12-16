@@ -1,0 +1,29 @@
+@page "{id:int}"
+@model CloneEbay.Web.Pages.Stores.DetailsModel
+@using CloneEbay.Services.Interaction
+@{
+    var store = Model.Seller.Store;
+    ViewData["Title"] = store?.StoreName ?? Model.Seller.Username;
+}
+<div class="store-banner mb-3" style="background-image:url('@store?.BannerImageUrl')"></div>
+<div class="panel mb-3 d-flex flex-wrap align-items-center gap-3">
+    <i class="bi bi-shop display-5 text-primary"></i>
+    <div class="flex-grow-1">
+        <h1 class="h4 mb-0">@(store?.StoreName ?? Model.Seller.Username)</h1>
+        <div class="text-muted small">Member since @Model.Seller.CreatedAt?.ToString("MMM yyyy") · @Model.Products.TotalCount items for sale</div>
+        @if (Model.Feedback?.TotalReviews > 0)
+        {
+            <div class="small"><partial name="_Stars" model="(double)(Model.Feedback.AverageRating ?? 0)" />
+                <partial name="_FeedbackBadge" model="(Model.Seller.Id, Model.Feedback.Score, Model.Feedback.PositiveRate)" /> · Reputation <b>@ReviewService.ReputationScore(Model.Feedback)</b>/100</div>
+        }
+        <p class="mb-0 mt-1">@store?.Description</p>
+    </div>
+    @if (User.UserId() != Model.Seller.Id)
+    {
+        <a class="btn btn-outline-primary" href="/Chat?with=@Model.Seller.Id"><i class="bi bi-chat-dots"></i> Contact seller</a>
+    }
+</div>
+<div class="row row-cols-2 row-cols-md-4 row-cols-lg-6 g-3">
+    @foreach (var p in Model.Products.Items) { <div class="col"><partial name="_ProductCard" model="p" /></div> }
+</div>
+<partial name="_Pager" model="new PagerModel(Model.Products.Page, Model.Products.TotalPages)" />

@@ -1,0 +1,35 @@
+@model PagerModel
+@{
+    string Link(int page)
+    {
+        var qs = Context.Request.Query.Where(kv => !string.Equals(kv.Key, "page", StringComparison.OrdinalIgnoreCase))
+            .Select(kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value.ToString())}").ToList();
+        qs.Add("page=" + page);
+        return Context.Request.Path + "?" + string.Join("&", qs);
+    }
+    var from = Math.Max(1, Model.Page - 2);
+    var to = Math.Min(Model.TotalPages, Model.Page + 2);
+}
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Pages" class="mt-3">
+        <ul class="pagination pagination-sm flex-wrap justify-content-center">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : "")"><a class="page-link" href="@Link(Model.Page - 1)">&laquo;</a></li>
+            @if (from > 1)
+            {
+                <li class="page-item"><a class="page-link" href="@Link(1)">1</a></li>
+                @if (from > 2) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+            }
+            @for (var i = from; i <= to; i++)
+            {
+                <li class="page-item @(i == Model.Page ? "active" : "")"><a class="page-link" href="@Link(i)">@i</a></li>
+            }
+            @if (to < Model.TotalPages)
+            {
+                @if (to < Model.TotalPages - 1) { <li class="page-item disabled"><span class="page-link">…</span></li> }
+                <li class="page-item"><a class="page-link" href="@Link(Model.TotalPages)">@Model.TotalPages</a></li>
+            }
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")"><a class="page-link" href="@Link(Model.Page + 1)">&raquo;</a></li>
+        </ul>
+    </nav>
+}

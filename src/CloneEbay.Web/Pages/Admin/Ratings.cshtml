@@ -1,0 +1,47 @@
+@page
+@model CloneEbay.Web.Pages.Admin.RatingsModel
+@{
+    ViewData["Title"] = "Transaction feedback";
+}
+<h1 class="h4 mb-2">Transaction feedback</h1>
+<p class="small text-muted">Remove feedback only when it breaks the rules: rude words, personal data, links, or feedback that tries to force the other user.
+    Removed feedback does not count in the score. Feedback from locked users does not count automatically.</p>
+<form class="d-flex gap-2 mb-3" method="get">
+    <select name="Rating" class="form-select form-select-sm" style="width:auto" aria-label="Rating">
+        <option value="">All ratings</option>
+        <option value="1" selected="@(Model.Rating == 1)">Positive</option>
+        <option value="0" selected="@(Model.Rating == 0)">Neutral</option>
+        <option value="-1" selected="@(Model.Rating == -1)">Negative</option>
+    </select>
+    <div class="form-check align-self-center"><input class="form-check-input" type="checkbox" name="Removed" value="true" id="removed" checked="@Model.Removed" /><label class="form-check-label small" for="removed">Removed only</label></div>
+    <button class="btn btn-sm btn-outline-primary">Filter</button>
+</form>
+<div class="panel">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th></th><th>Comment</th><th>From → to</th><th>Order</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var f in Model.Items)
+        {
+            <tr class="@(f.IsHidden ? "table-secondary" : "")">
+                <td><partial name="_RatingIcon" model="f.Rating" /></td>
+                <td class="small">@f.Comment @if (f.IsHidden) { <div class="text-muted">Removed: @f.HiddenReason</div> }</td>
+                <td class="small">@f.FromUser?.Email (@f.Role) → @f.ToUser?.Email</td>
+                <td><a href="/Orders/Details/@f.OrderId">#@f.OrderId</a></td>
+                <td class="small">@f.CreatedAt.ToString("dd/MM/yyyy")</td>
+                <td>
+                    <form method="post" asp-page-handler="Hide" class="d-flex gap-1">
+                        <input type="hidden" name="id" value="@f.Id" />
+                        @if (f.IsHidden) { <input type="hidden" name="hidden" value="false" /><button class="btn btn-sm btn-outline-secondary">Restore</button> }
+                        else
+                        {
+                            <input type="hidden" name="hidden" value="true" />
+                            <input name="reason" class="form-control form-control-sm" style="width:160px" placeholder="Reason" required aria-label="Reason" />
+                            <button class="btn btn-sm btn-outline-danger">Remove</button>
+                        }
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

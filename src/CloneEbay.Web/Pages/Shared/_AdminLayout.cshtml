@@ -1,0 +1,37 @@
+@{
+    Layout = "_Layout";
+    var path = Context.Request.Path.Value ?? "";
+    string A(string p) => (p == "/Admin" ? path.Equals("/Admin", StringComparison.OrdinalIgnoreCase) || path.Equals("/Admin/Index", StringComparison.OrdinalIgnoreCase)
+        : path.StartsWith(p, StringComparison.OrdinalIgnoreCase)) ? "active" : "";
+}
+<div class="row g-3">
+    <aside class="col-lg-2">
+        <div class="list-group side-nav mb-3">
+            <div class="list-group-item fw-bold"><i class="bi bi-shield-lock"></i> Admin <span class="badge bg-secondary">@User.AdminLevel()</span></div>
+            <a class="list-group-item list-group-item-action @A("/Admin")" href="/Admin"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+            <a class="list-group-item list-group-item-action @A("/Admin/Stats")" href="/Admin/Stats"><i class="bi bi-graph-up me-2"></i>Statistics</a>
+            @if (User.CanMonitor())
+            {
+                <a class="list-group-item list-group-item-action @A("/Admin/Users")" href="/Admin/Users"><i class="bi bi-people me-2"></i>Users</a>
+                <a class="list-group-item list-group-item-action @A("/Admin/Products")" href="/Admin/Products"><i class="bi bi-grid me-2"></i>Products</a>
+                <a class="list-group-item list-group-item-action @A("/Admin/Reviews")" href="/Admin/Reviews"><i class="bi bi-star me-2"></i>Reviews &amp; reputation</a>
+                <a class="list-group-item list-group-item-action @A("/Admin/Ratings")" href="/Admin/Ratings"><i class="bi bi-hand-thumbs-up me-2"></i>Transaction feedback</a>
+            }
+            <a class="list-group-item list-group-item-action @A("/Admin/Orders")" href="/Admin/Orders"><i class="bi bi-receipt me-2"></i>Orders</a>
+            <a class="list-group-item list-group-item-action @A("/Admin/Finances")" href="/Admin/Finances"><i class="bi bi-cash-stack me-2"></i>Fees &amp; payouts</a>
+            <a class="list-group-item list-group-item-action @A("/Admin/Limits")" href="/Admin/Limits"><i class="bi bi-speedometer me-2"></i>Selling limits</a>
+            @if (User.CanSupport())
+            {
+                <a class="list-group-item list-group-item-action @A("/Admin/Cases")" href="/Admin/Cases"><i class="bi bi-exclamation-octagon me-2"></i>Returns &amp; cases</a>
+                <a class="list-group-item list-group-item-action @A("/Admin/Feedback")" href="/Admin/Feedback"><i class="bi bi-chat-square-text me-2"></i>Feedback</a>
+                <a class="list-group-item list-group-item-action @A("/Admin/Broadcast")" href="/Admin/Broadcast"><i class="bi bi-megaphone me-2"></i>Broadcast</a>
+            }
+            @if (User.AdminLevel() == AdminLevels.Super)
+            {
+                <a class="list-group-item list-group-item-action @A("/Admin/AuditLog")" href="/Admin/AuditLog"><i class="bi bi-journal-lock me-2"></i>Secure audit log</a>
+            }
+        </div>
+    </aside>
+    <div class="col-lg-10">@RenderBody()</div>
+</div>
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

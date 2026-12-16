@@ -1,0 +1,248 @@
+@page "{id:int}"
+@model CloneEbay.Web.Pages.Products.DetailsModel
+@using CloneEbay.Services.Auctions
+@using CloneEbay.Services.Interaction
+@{
+    var d = Model.Detail;
+    var p = d.Product;
+    ViewData["Title"] = p.Title;
+    var images = p.ImageList.Length > 0 ? p.ImageList : new[] { "/img/placeholder.svg" };
+    var a = Model.Auction;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var me = User.UserId();
+}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="/">Home</a></li>
+        <li class="breadcrumb-item"><a href="/Products?CategoryId=@p.CategoryId">@p.Category?.Name</a></li>
+        <li class="breadcrumb-item active text-truncate" style="max-width:300px">@p.Title</li>
+    </ol>
+</nav>
+@if (p.Status != ProductStatuses.Active)
+{
+    <div class="alert alert-warning">This product is <b>@p.Status</b>. Buyers cannot see it.</div>
+}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="gallery-main p-2 mb-2 text-center">
+            <img id="gallery-main" src="@images[0]" alt="@p.Title" onerror="this.src='/img/placeholder.svg'" />
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            @for (var i = 0; i < images.Length; i++)
+            {
+                <img src="@images[i]" class="gallery-thumb @(i == 0 ? "active" : "")" alt="Image @(i + 1)" onerror="this.src='/img/placeholder.svg'" />
+            }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <h1 class="h3">@p.Title</h1>
+        <div class="mb-2">
+            <partial name="_Stars" model="d.AvgRating" />
+            <a href="#reviews" class="small ms-1">@d.ReviewCount reviews</a>
+        </div>
+        <div class="panel mb-3">
+            <div class="d-flex justify-content-between">
+                <div class="small text-muted">Condition: <b class="text-dark">@p.Condition</b></div>
+                <div class="small text-muted">@(d.Stock > 0 ? $"{d.Stock} available" : "Out of stock")</div>
+            </div>
+            <hr />
+            @if (p.IsAuction == true && a != null)
+            {
+                <div class="text-muted small">@(a.BidCount > 0 ? (a.IsLive ? "Current bid" : "Final price") : "Starting price")</div>
+                <div class="display-6 fw-bold">$@a.Price.ToString("0.00")</div>
+                <div class="small mb-2">
+                    @a.BidCount bids · @a.BidderCount bidders ·
+                    @if (a.IsLive) { <span class="text-danger" data-countdown="@a.EndTime.ToString("o")"></span> }
+                    (ends @a.EndTime.ToString("dd/MM/yyyy HH:mm"))
+                </div>
+                @if (a.HasReserve && a.IsLive)
+                {
+                    <div class="mb-2"><span class="badge @(a.ReserveMet ? "bg-success" : "bg-secondary")">@(a.ReserveMet ? "Reserve met" : "Reserve not met")</span></div>
+                }
+                @if (me != null && a.MyMax != null && a.IsLive)
+                {
+                    <div class="alert @(a.LeaderId == me ? "alert-success" : "alert-warning") py-2 small mb-2">
+                        @if (a.LeaderId == me) { <b>You are the highest bidder.</b> } else { <b>You were outbid.</b> }
+                        Your maximum: $@a.MyMax.Value.ToString("0.00")
+                    </div>
+                }
+                @if (a.IsLive && !Model.IsOwner)
+                {
+                    <form method="post" asp-page-handler="Bid" asp-route-id="@p.Id">
+                        <label for="maxAmount" class="form-label small mb-1">Your maximum bid</label>
+                        <div class="d-flex gap-2">
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input id="maxAmount" name="maxAmount" type="number" step="0.01" min="@a.MinNextBid.ToString("0.00", inv)" value="@a.MinNextBid.ToString("0.00", inv)" class="form-control" required />
+                            </div>
+                            <button class="btn btn-primary text-nowrap"><i class="bi bi-hammer"></i> Place bid</button>
+                        </div>
+                    </form>
+                    <div class="form-text mb-2">
+                        Enter $@a.MinNextBid.ToString("0.00") or more. Enter the most that you will pay: the system bids for you,
+                        one step at a time, only as much as necessary to keep you the highest bidder. Other bidders do not see your maximum.
+                    </div>
+                    @if (a.BuyItNowPrice != null)
+                    {
+                        <form method="post" asp-page-handler="BuyItNow" asp-route-id="@p.Id" onsubmit="return confirm('Buy this item now for $@a.BuyItNowPrice.Value.ToString("0.00")? This ends the auction.')">
+                            <button class="btn btn-outline-primary w-100 rounded-pill">Buy it now for $@a.BuyItNowPrice.Value.ToString("0.00")</button>
+                        </form>
+                        <div class="form-text">"Buy it now" goes away after the first bid.</div>
+                    }
+                }
+                else if (!a.IsLive)
+                {
+                    @if (a.Closing)
+                    {
+                        <div class="alert alert-secondary mb-0">The auction has ended. The result comes in a few seconds.</div>
+                    }
+                    else if (a.WinnerId != null && a.WinnerId == me && a.MyOrderId != null)
+                    {
+                        <div class="alert alert-success mb-2">This item is yours. Pay for it in your order.</div>
+                        <a class="btn btn-success w-100" href="/Orders/Details/@a.MyOrderId">Go to your order</a>
+                    }
+                    else
+                    {
+                        var text = a.Result switch
+                        {
+                            AuctionStatuses.Sold or AuctionStatuses.Unpaid => "This auction has ended. The item was sold.",
+                            AuctionStatuses.ReserveNotMet => "This auction has ended. The reserve price was not met.",
+                            _ => "This auction has ended with no bids.",
+                        };
+                        <div class="alert alert-secondary mb-0">@text</div>
+                    }
+                }
+            }
+            else
+            {
+                <div class="display-6 fw-bold mb-3">$@((p.Price ?? 0).ToString("0.00"))</div>
+                @if (!Model.IsOwner && d.Stock > 0)
+                {
+                    <form method="post" asp-page-handler="AddToCart" asp-route-id="@p.Id">
+                        <div class="d-flex gap-2 align-items-center mb-2">
+                            <label for="qty" class="small">Quantity</label>
+                            <input id="qty" name="quantity" type="number" min="1" max="@d.Stock" value="1" class="form-control" style="width:90px" />
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button name="buyNow" value="true" class="btn btn-primary btn-lg rounded-pill">Buy it now</button>
+                            <button class="btn btn-outline-primary rounded-pill"><i class="bi bi-cart-plus"></i> Add to cart</button>
+                        </div>
+                    </form>
+                }
+            }
+            @if (Model.IsOwner)
+            {
+                <a class="btn btn-outline-secondary w-100 mt-2" href="/Seller/Products/Edit/@p.Id"><i class="bi bi-pencil"></i> Edit this listing</a>
+            }
+        </div>
+        @if (d.Coupons.Count > 0)
+        {
+            <div class="panel mb-3 border-warning">
+                <i class="bi bi-ticket-perforated text-warning"></i> <b>Coupons:</b>
+                @foreach (var c in d.Coupons)
+                {
+                    <span class="badge bg-warning text-dark ms-1">@c.Code -@c.DiscountPercent?.ToString("0.##")%</span>
+                }
+                <div class="small text-muted">Enter the code at checkout.</div>
+            </div>
+        }
+        <div class="panel mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-shop fs-3 text-primary"></i>
+                <div class="flex-grow-1">
+                    <a href="/Stores/Details/@p.SellerId" class="fw-semibold">@d.SellerName</a>
+                    <div class="small text-muted">
+                        @if (d.SellerFeedback?.TotalReviews > 0)
+                        {
+                            <span><partial name="_FeedbackBadge" model="(p.SellerId ?? 0, d.SellerFeedback.Score, d.SellerFeedback.PositiveRate)" /> · Reputation @ReviewService.ReputationScore(d.SellerFeedback)/100</span>
+                        }
+                        else
+                        {
+                            <span>New seller</span>
+                        }
+                    </div>
+                </div>
+                @if (!Model.IsOwner)
+                {
+                    <a class="btn btn-sm btn-outline-primary" href="/Chat?with=@p.SellerId"><i class="bi bi-chat-dots"></i> Contact</a>
+                }
+            </div>
+        </div>
+        <div class="small text-muted">
+            <div><i class="bi bi-truck"></i> Shipping from $2 in big cities. Free from $@CloneEbay.Services.Orders.Pricing.FreeShippingFrom.</div>
+            <div><i class="bi bi-arrow-counterclockwise"></i> Returns: @Model.Policy.Describe()</div>
+            <div><i class="bi bi-shield-check text-success"></i> Money back guarantee: get the item you ordered or your money back.</div>
+            <div><i class="bi bi-arrow-counterclockwise"></i> 30-day returns.</div>
+            <div><i class="bi bi-shield-check"></i> Money-back guarantee with the dispute center.</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="panel">
+            <h2 class="h5">Description</h2>
+            <div style="white-space:pre-line">@p.Description</div>
+        </div>
+        @if (a != null && a.History.Count > 0)
+        {
+            <div class="panel mt-3">
+                <h2 class="h5">Bid history</h2>
+                <p class="small text-muted mb-2">An automatic bid is a bid that the system placed for a bidder, up to the bidder's maximum.</p>
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Bidder</th><th>Bid</th><th>Time</th></tr></thead>
+                    <tbody>
+                    @foreach (var b in a.History)
+                    {
+                        <tr class="@(b.IsMe ? "table-info" : "")">
+                            <td>@b.Bidder</td>
+                            <td>$@b.Amount.ToString("0.00") @if (b.IsAutomatic) { <span class="badge text-bg-light border">automatic</span> }</td>
+                            <td>@b.Time.ToString("dd/MM HH:mm:ss")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <div class="col-lg-5" id="reviews">
+        <div class="panel">
+            <h2 class="h5">Reviews (@d.ReviewCount)</h2>
+            @if (d.ReviewCount > 0)
+            {
+                <div class="mb-3"><span class="fs-3 fw-bold">@d.AvgRating.ToString("0.0")</span> / 5 <partial name="_Stars" model="d.AvgRating" /></div>
+            }
+            @if (Model.CanReview)
+            {
+                <form method="post" asp-page-handler="Review" asp-route-id="@p.Id" class="border rounded p-2 mb-3 bg-light">
+                    <div class="mb-2">
+                        <label class="form-label small mb-1">Your rating</label>
+                        <select name="rating" class="form-select form-select-sm" required>
+                            @for (var s = 5; s >= 1; s--) { <option value="@s">@s star@(s > 1 ? "s" : "")</option> }
+                        </select>
+                    </div>
+                    <textarea name="comment" class="form-control form-control-sm mb-2" rows="2" maxlength="1000" placeholder="What do you think about this product?"></textarea>
+                    <button class="btn btn-sm btn-primary">Send review</button>
+                </form>
+            }
+            @if (d.Reviews.Count == 0)
+            {
+                <p class="text-muted small mb-0">No reviews yet.</p>
+            }
+            @foreach (var r in d.Reviews)
+            {
+                <div class="border-bottom py-2">
+                    <div class="d-flex justify-content-between">
+                        <span><partial name="_Stars" model="(double)(r.Rating ?? 0)" /> <b class="small">@r.Reviewer?.Username</b></span>
+                        <span class="small text-muted">@r.CreatedAt?.ToString("dd/MM/yyyy")</span>
+                    </div>
+                    <div>@r.Comment</div>
+                    @if (!string.IsNullOrEmpty(r.SellerReply))
+                    {
+                        <div class="small bg-light rounded p-2 mt-1"><b>Seller reply:</b> @r.SellerReply</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

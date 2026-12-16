@@ -1,0 +1,23 @@
+@page
+@model CloneEbay.Web.Pages.Cases.IndexModel
+@{
+    ViewData["Title"] = "Returns and cases";
+}
+<h1 class="h4 mb-2">Returns and cases</h1>
+<p class="text-muted small">To start a return or to report an item that did not arrive, open the order and click "Return or report a problem".
+    All purchases have the CloneEbay money back guarantee.</p>
+@if (User.IsSeller())
+{
+    <div class="alert @(Model.Defects > 0 ? "alert-warning" : "alert-light border") py-2 small">
+        Cases decided by CloneEbay against you in the last 12 months: <b>@Model.Defects</b>.
+        Answer each return and case before the deadline, so that the buyer does not need to ask CloneEbay to step in.
+    </div>
+}
+@foreach (var (title, list, sent) in new[] { ("My purchases (as buyer)", Model.Sent, true), ("My sales (as seller)", Model.Received, false) })
+{
+    if (!sent && !User.IsSeller()) { continue; }
+    <div class="panel mb-3">
+        <h2 class="h6">@title</h2>
+        <partial name="_CaseTable" model="(list, sent)" />
+    </div>
+}

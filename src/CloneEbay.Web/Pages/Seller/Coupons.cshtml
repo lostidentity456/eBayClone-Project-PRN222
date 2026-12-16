@@ -1,0 +1,48 @@
+@page
+@model CloneEbay.Web.Pages.Seller.CouponsModel
+@{
+    ViewData["Title"] = "Coupons";
+}
+<h1 class="h4 mb-3">Coupons and vouchers</h1>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <form method="post" class="panel">
+            <h2 class="h6">New coupon</h2>
+            <div class="mb-2"><label class="form-label small" for="code">Code</label><input id="code" name="Input.Code" class="form-control text-uppercase" required minlength="3" maxlength="50" placeholder="SUMMER20" /></div>
+            <div class="mb-2"><label class="form-label small" for="pct">Discount (%)</label><input id="pct" name="Input.DiscountPercent" type="number" min="1" max="90" step="0.5" value="@Model.Input.DiscountPercent" class="form-control" required /></div>
+            <div class="mb-2"><label class="form-label small" for="prod">For product</label>
+                <select id="prod" name="Input.ProductId" class="form-select">
+                    <option value="">All my products</option>
+                    @foreach (var p in Model.MyProducts) { <option value="@p.Id">@p.Title</option> }
+                </select></div>
+            <div class="row g-2 mb-2">
+                <div class="col"><label class="form-label small" for="sd">Start</label><input id="sd" name="Input.StartDate" type="date" value="@Model.Input.StartDate?.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+                <div class="col"><label class="form-label small" for="ed">End</label><input id="ed" name="Input.EndDate" type="date" value="@Model.Input.EndDate?.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+            </div>
+            <div class="mb-3"><label class="form-label small" for="max">Max uses</label><input id="max" name="Input.MaxUsage" type="number" min="1" value="@Model.Input.MaxUsage" class="form-control" /></div>
+            <button class="btn btn-primary w-100">Create coupon</button>
+        </form>
+    </div>
+    <div class="col-lg-8">
+        <div class="panel p-0">
+            <table class="table align-middle mb-0">
+                <thead class="table-light"><tr><th>Code</th><th>Discount</th><th>Product</th><th>Valid</th><th>Used</th><th></th></tr></thead>
+                <tbody>
+                @if (Model.Coupons.Count == 0) { <tr><td colspan="6" class="text-muted text-center py-4">No coupons yet.</td></tr> }
+                @foreach (var c in Model.Coupons)
+                {
+                    var active = CloneEbay.Services.Orders.Pricing.CouponIsUsable(c, DateTime.Now);
+                    <tr class="@(active ? "" : "text-muted")">
+                        <td><code>@c.Code</code></td>
+                        <td>@c.DiscountPercent?.ToString("0.##")%</td>
+                        <td>@(c.Product?.Title ?? "All products")</td>
+                        <td class="small">@c.StartDate?.ToString("dd/MM/yy") – @c.EndDate?.ToString("dd/MM/yy") @if (!active) { <span class="badge bg-secondary">inactive</span> }</td>
+                        <td>@c.UsedCount / @(c.MaxUsage?.ToString() ?? "∞")</td>
+                        <td><form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" onsubmit="return confirm('Delete this coupon?')"><button class="btn btn-sm btn-link text-danger"><i class="bi bi-trash"></i></button></form></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

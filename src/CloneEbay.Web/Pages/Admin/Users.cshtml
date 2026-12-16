@@ -1,0 +1,62 @@
+@page
+@model CloneEbay.Web.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Users";
+    var super = User.AdminLevel() == AdminLevels.Super;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h4 mb-0">Users (@Model.Users.TotalCount)</h1>
+    <form method="get" class="d-flex gap-2">
+        <input name="Q" value="@Model.Q" class="form-control form-control-sm" placeholder="Name or e-mail" />
+        <select name="Filter" class="form-select form-select-sm" onchange="this.form.submit()">
+            @foreach (var (v, l) in new[] { ("", "All"), ("pending", "Seller requests"), ("sellers", "Sellers"), ("admins", "Admins"), ("locked", "Locked"), ("unverified", "E-mail not confirmed") })
+            {
+                <option value="@v" selected="@((Model.Filter ?? "") == v)">@l</option>
+            }
+        </select>
+        <button class="btn btn-sm btn-outline-secondary">Search</button>
+    </form>
+</div>
+<div class="panel p-0">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 small">
+            <thead class="table-light"><tr><th>#</th><th>User</th><th>Role</th><th>Seller</th><th>Joined</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            @foreach (var u in Model.Users.Items)
+            {
+                <tr class="@(u.IsLocked ? "table-danger" : "")">
+                    <td>@u.Id</td>
+                    <td><b>@u.Username</b><br /><span class="text-muted">@u.Email</span> @if (!u.IsEmailVerified) { <span class="badge bg-warning text-dark">unconfirmed</span> }</td>
+                    <td>@u.Role @if (u.AdminLevel != null) { <span class="badge bg-dark">@u.AdminLevel</span> }</td>
+                    <td>@u.SellerStatus @if (u.Store != null) { <div class="text-muted">@u.Store.StoreName</div> }</td>
+                    <td>@u.CreatedAt?.ToString("dd/MM/yyyy")</td>
+                    <td>@(u.IsLocked ? "Locked" : "Active")</td>
+                    <td class="text-end">
+                        <div class="d-flex flex-wrap gap-1 justify-content-end">
+                            @if (u.SellerStatus == SellerStatuses.Pending)
+                            {
+                                <form method="post" asp-page-handler="Seller" asp-route-id="@u.Id" asp-route-approve="true"><button class="btn btn-sm btn-success">Approve seller</button></form>
+                                <form method="post" asp-page-handler="Seller" asp-route-id="@u.Id" asp-route-approve="false"><button class="btn btn-sm btn-outline-danger">Reject</button></form>
+                            }
+                            <form method="post" asp-page-handler="Lock" asp-route-id="@u.Id" asp-route-locked="@(!u.IsLocked)" onsubmit="return confirm('@(u.IsLocked ? "Unlock" : "Lock") this user?')">
+                                <button class="btn btn-sm @(u.IsLocked ? "btn-outline-success" : "btn-outline-danger")">@(u.IsLocked ? "Unlock" : "Lock")</button>
+                            </form>
+                            @if (super)
+                            {
+                                <form method="post" asp-page-handler="Level" asp-route-id="@u.Id" class="d-flex gap-1">
+                                    <select name="level" class="form-select form-select-sm" style="width:auto" aria-label="Admin level">
+                                        <option value="">not admin</option>
+                                        @foreach (var l in new[] { AdminLevels.Super, AdminLevels.Monitor, AdminLevels.Support }) { <option selected="@(u.AdminLevel == l)">@l</option> }
+                                    </select>
+                                    <button class="btn btn-sm btn-outline-secondary">Set</button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<partial name="_Pager" model="new PagerModel(Model.Users.Page, Model.Users.TotalPages)" />

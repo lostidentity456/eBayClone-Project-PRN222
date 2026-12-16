@@ -1,0 +1,166 @@
+@page "{id:int}"
+@model CloneEbay.Web.Pages.Cases.ReturnModel
+@using CloneEbay.Services.Cases
+@{
+    var r = Model.R;
+    var o = r.Order!;
+    ViewData["Title"] = $"Return #{r.Id}";
+    var now = DateTime.Now;
+    var deadline = CaseService.NextDeadline(r);
+}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h1 class="h4 mb-0">Return #@r.Id – @ReturnReasons.Text(r.ReasonCode)</h1>
+            <div><partial name="_StatusBadge" model="r.Status" /></div>
+        </div>
+        <div class="small text-muted mb-3">Order <a href="/Orders/Details/@o.Id">#@o.Id</a> · @o.Items.FirstOrDefault()?.Product?.Title ·
+            buyer @r.User?.Username · seller @(o.Seller?.Store?.StoreName ?? o.Seller?.Username) · opened @r.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</div>
+
+        @if (r.Status != ReturnStatuses.Closed)
+        {
+            <div class="alert @(deadline != null && deadline < now ? "alert-danger" : "alert-primary") py-2">
+                <b>Next step:</b> @CaseService.NextStep(r)
+                @if (deadline != null) { <span> – before <b>@deadline.Value.ToString("dd/MM/yyyy HH:mm")</b>@(deadline < now ? " (the time is over)" : "")</span> }
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-secondary py-2"><b>Closed</b> on @r.ClosedAt?.ToString("dd/MM/yyyy") · result: <b>@r.Outcome</b>
+                @if (r.RefundAmount > 0) { <span> · refund <b>$@r.RefundAmount.ToString("0.00")</b></span> }</div>
+        }
+
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="panel mb-3">
+                    <h2 class="h6">The buyer's problem</h2>
+                    <p class="mb-2" style="white-space:pre-line">@r.Reason</p>
+                    <div class="small text-muted">
+                        @(r.IsNotAsDescribed ? "Covered by the money back guarantee." : "Return for a change of mind (seller's return policy).")
+                        Return shipping paid by <b>@r.ReturnShippingPaidBy</b>.
+                    </div>
+                    @if (r.SellerNote != null)
+                    {
+                        <h2 class="h6 mt-3">The seller's message</h2>
+                        <p class="mb-0" style="white-space:pre-line">@r.SellerNote</p>
+                    }
+                    @if (r.DecisionNote != null)
+                    {
+                        <h2 class="h6 mt-3">CloneEbay</h2>
+                        <div class="alert alert-info mb-0 py-2" style="white-space:pre-line">@r.DecisionNote</div>
+                    }
+                </div>
+
+                @* ---------- Actions ---------- *@
+                @if (Model.IsSeller && r.Status is ReturnStatuses.Requested or ReturnStatuses.PartialOffered)
+                {
+                    <div class="panel mb-3">
+                        <h2 class="h6">Your answer (seller)</h2>
+                        <form method="post" asp-page-handler="Accept" asp-route-id="@r.Id" class="mb-3">
+                            <textarea name="note" class="form-control form-control-sm mb-2" rows="2" maxlength="500" placeholder="Message to the buyer (optional)"></textarea>
+                            <button class="btn btn-primary btn-sm">Accept the return</button>
+                            <span class="small text-muted ms-1">The buyer sends the item back, then you refund.</span>
+                        </form>
+                        @if (r.Status == ReturnStatuses.Requested)
+                        {
+                            <form method="post" asp-page-handler="Offer" asp-route-id="@r.Id" class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+                                <div class="input-group input-group-sm" style="max-width:160px"><span class="input-group-text">$</span>
+                                    <input name="amount" type="number" step="0.01" min="0.01" max="@((Model.Refundable - 0.01m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" class="form-control" required /></div>
+                                <input name="note" class="form-control form-control-sm" style="max-width:260px" maxlength="500" placeholder="Message (optional)" />
+                                <button class="btn btn-outline-primary btn-sm">Offer a partial refund</button>
+                                <div class="small text-muted w-100">The buyer keeps the item. Only one offer.</div>
+                            </form>
+                        }
+                        <form method="post" asp-page-handler="Refund" asp-route-id="@r.Id" onsubmit="return confirm('Refund $@Model.Refundable.ToString("0.00") now? The buyer keeps the item.')">
+                            <button class="btn btn-outline-success btn-sm">Full refund, the buyer keeps the item</button>
+                        </form>
+                    </div>
+                }
+                @if (Model.IsSeller && r.Status == ReturnStatuses.Shipped)
+                {
+                    <div class="panel mb-3">
+                        <form method="post" asp-page-handler="Received" asp-route-id="@r.Id" class="d-inline"><button class="btn btn-outline-primary btn-sm">I received the item</button></form>
+                        <form method="post" asp-page-handler="Refund" asp-route-id="@r.Id" class="d-inline"><button class="btn btn-success btn-sm">Refund now</button></form>
+                    </div>
+                }
+                @if (Model.IsSeller && r.Status == ReturnStatuses.ItemReceived)
+                {
+                    <div class="panel mb-3">
+                        <h2 class="h6">The item is back</h2>
+                        <form method="post" asp-page-handler="Refund" asp-route-id="@r.Id" class="mb-2"><button class="btn btn-success btn-sm">Refund $@Model.Refundable.ToString("0.00")</button></form>
+                        <form method="post" asp-page-handler="Escalate" asp-route-id="@r.Id" class="d-flex gap-2">
+                            <input name="why" class="form-control form-control-sm" maxlength="300" required placeholder="The item came back used, damaged or is not the same item" />
+                            <button class="btn btn-outline-danger btn-sm text-nowrap">Ask CloneEbay to step in</button>
+                        </form>
+                    </div>
+                }
+                @if (Model.IsBuyer && r.Status == ReturnStatuses.PartialOffered)
+                {
+                    <div class="panel mb-3">
+                        <h2 class="h6">Partial refund offer: $@r.PartialRefundOffer?.ToString("0.00")</h2>
+                        <p class="small">You keep the item and get this money back. If you decline, the seller must accept the return or refund.</p>
+                        <form method="post" asp-page-handler="Partial" asp-route-id="@r.Id" asp-route-accept="true" class="d-inline"><button class="btn btn-success btn-sm">Accept</button></form>
+                        <form method="post" asp-page-handler="Partial" asp-route-id="@r.Id" asp-route-accept="false" class="d-inline"><button class="btn btn-outline-secondary btn-sm">Decline</button></form>
+                    </div>
+                }
+                @if (Model.IsBuyer && r.Status == ReturnStatuses.WaitingShipment)
+                {
+                    <div class="panel mb-3">
+                        <h2 class="h6">Send the item back</h2>
+                        <p class="small">@(r.ReturnShippingPaidBy == "seller" ? "Use the prepaid label from the seller (simulated)." : "You pay the return shipping.")
+                            Pack the item well. Send it before @r.BuyerShipBy?.ToString("dd/MM/yyyy"), or the return closes.</p>
+                        <form method="post" asp-page-handler="ShipBack" asp-route-id="@r.Id"><button class="btn btn-primary btn-sm">I sent the item (create tracking)</button></form>
+                    </div>
+                }
+                @if (Model.IsBuyer && CaseRules.BuyerCanEscalate(r, now))
+                {
+                    <div class="panel mb-3 border-danger">
+                        <h2 class="h6">The seller did not solve the problem in time</h2>
+                        <form method="post" asp-page-handler="Escalate" asp-route-id="@r.Id" class="d-flex gap-2">
+                            <input name="why" class="form-control form-control-sm" maxlength="300" placeholder="Anything CloneEbay must know (optional)" />
+                            <button class="btn btn-danger btn-sm text-nowrap">Ask CloneEbay to step in</button>
+                        </form>
+                    </div>
+                }
+                @if (Model.IsBuyer && r.Status is ReturnStatuses.Requested or ReturnStatuses.PartialOffered or ReturnStatuses.WaitingShipment)
+                {
+                    <form method="post" asp-page-handler="Cancel" asp-route-id="@r.Id" onsubmit="return confirm('Cancel this return?')" class="mb-3">
+                        <button class="btn btn-link btn-sm text-danger p-0">Cancel the return</button>
+                    </form>
+                }
+                @if (Model.CanDecide && r.Status == ReturnStatuses.Escalated)
+                {
+                    <div class="panel mb-3 border-primary">
+                        <h2 class="h6">Decision (CloneEbay support)</h2>
+                        <form method="post" asp-page-handler="Decide" asp-route-id="@r.Id">
+                            <textarea name="note" class="form-control form-control-sm mb-2" rows="2" maxlength="500" required placeholder="Reason for the decision (both members see it)"></textarea>
+                            <button name="forBuyer" value="true" class="btn btn-success btn-sm">Refund the buyer ($@Model.Refundable.ToString("0.00"))</button>
+                            <button name="forBuyer" value="false" class="btn btn-outline-secondary btn-sm">Decide for the seller (no refund)</button>
+                        </form>
+                    </div>
+                }
+            </div>
+            <div class="col-md-5">
+                <div class="panel">
+                    <h2 class="h6">Timeline</h2>
+                    @{
+                        var steps = new List<(string, DateTime?, bool)>
+                        {
+                            ("Return requested", r.CreatedAt, true),
+                            (r.PartialRefundOffer != null ? $"Partial refund offered: ${r.PartialRefundOffer:0.00}" : "Seller answers (3 business days)",
+                                r.Status == ReturnStatuses.Requested ? r.SellerDeadline : null, r.Status != ReturnStatuses.Requested || r.PartialRefundOffer != null),
+                            ("Buyer sends the item back" + (r.ReturnTracking != null ? $" ({r.ReturnTracking})" : ""), r.ReturnShippedAt ?? r.BuyerShipBy, r.ReturnShippedAt != null),
+                            ("Seller receives the item", r.ReturnDeliveredAt, r.ReturnDeliveredAt != null),
+                            ("Refund" + (r.RefundAmount > 0 ? $" ${r.RefundAmount:0.00}" : ""), r.RefundAmount > 0 ? r.ClosedAt : r.SellerRefundBy, r.RefundAmount > 0),
+                        };
+                        if (r.EscalatedAt != null) steps.Add(("CloneEbay asked to step in", r.EscalatedAt, true));
+                    }
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var st in steps) { <partial name="_CaseStep" model="st" /> }
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <a href="@(User.CanSupport() && !Model.IsBuyer && !Model.IsSeller ? "/Admin/Cases" : "/Cases")" class="small">Back to returns and cases</a>
+    </div>
+</div>

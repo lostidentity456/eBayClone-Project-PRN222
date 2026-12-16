@@ -1,0 +1,40 @@
+@page
+@model CloneEbay.Web.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Admin dashboard";
+    var d = Model.D;
+    var maxDay = Math.Max(1, Model.Last7.Max(r => r.Revenue));
+}
+<h1 class="h4 mb-3">Overview</h1>
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
+    <div class="col"><a href="/Admin/Users" class="stat-card d-block text-dark"><div class="label">Users</div><div class="value">@d.Users</div><div class="small text-success">+@d.NewUsersToday today</div></a></div>
+    <div class="col"><a href="/Admin/Users?filter=pending" class="stat-card d-block text-dark"><div class="label">Sellers (pending)</div><div class="value">@d.Sellers <span class="fs-6 text-warning">(@d.PendingSellers)</span></div></a></div>
+    <div class="col"><a href="/Admin/Products" class="stat-card d-block text-dark"><div class="label">Products (active)</div><div class="value">@d.Products <span class="fs-6 text-muted">(@d.ActiveProducts)</span></div></a></div>
+    <div class="col"><a href="/Admin/Orders" class="stat-card d-block text-dark"><div class="label">Orders</div><div class="value">@d.Orders</div><div class="small text-success">+@d.OrdersToday today</div></a></div>
+    <div class="col"><a href="/Admin/Stats" class="stat-card d-block text-dark"><div class="label">GMV this month</div><div class="value">$@d.RevenueThisMonth.ToString("N0")</div></a></div>
+    <div class="col"><a href="/Admin/Cases" class="stat-card d-block text-dark"><div class="label">Cases to decide</div><div class="value text-danger">@d.OpenDisputes</div></a></div>
+    <div class="col"><a href="/Admin/Cases?Show=open" class="stat-card d-block text-dark"><div class="label">Open returns</div><div class="value text-warning">@d.PendingReturns</div></a></div>
+    <div class="col"><a href="/Admin/Feedback" class="stat-card d-block text-dark"><div class="label">Open feedback</div><div class="value">@d.OpenFeedback</div></a></div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="panel">
+            <h2 class="h6">Last 7 days</h2>
+            <table class="table table-sm align-middle mb-0">
+                @foreach (var r in Model.Last7)
+                {
+                    <tr><td style="width:60px">@r.Label</td><td><div class="bar-track"><div class="bar-fill" style="width:@((int)(r.Revenue * 100 / maxDay))%"></div></div></td><td class="text-end">$@r.Revenue.ToString("N2")</td><td class="text-end small">@r.Orders orders</td><td class="text-end small">+@r.NewUsers users</td></tr>
+                }
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel">
+            <h2 class="h6">Orders by status</h2>
+            @foreach (var kv in d.OrdersByStatus.OrderByDescending(k => k.Value))
+            {
+                <div class="d-flex justify-content-between border-bottom py-1"><a href="/Admin/Orders?status=@kv.Key"><partial name="_StatusBadge" model="kv.Key" /></a><b>@kv.Value</b></div>
+            }
+        </div>
+    </div>
+</div>

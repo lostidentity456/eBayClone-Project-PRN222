@@ -1,0 +1,58 @@
+@page
+@model CloneEbay.Web.Pages.Cart.IndexModel
+@{
+    ViewData["Title"] = "Shopping cart";
+}
+<h1 class="h4 mb-3">Shopping cart</h1>
+@if (Model.Groups.Count == 0)
+{
+    <div class="panel text-center py-5">
+        <i class="bi bi-cart-x display-4 text-muted"></i>
+        <p class="mt-2">Your cart is empty.</p>
+        <a href="/Products" class="btn btn-primary">Start shopping</a>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-lg-8">
+            @foreach (var g in Model.Groups)
+            {
+                <div class="panel mb-3">
+                    <div class="fw-semibold mb-2"><i class="bi bi-shop"></i> Seller: <a href="/Stores/Details/@g.SellerId">@g.SellerName</a></div>
+                    @foreach (var l in g.Lines)
+                    {
+                        <div class="d-flex gap-3 border-top py-2 align-items-center">
+                            <img src="@l.Image" alt="" width="80" height="80" class="rounded object-fit-cover" onerror="this.src='/img/placeholder.svg'" />
+                            <div class="flex-grow-1">
+                                <a href="/Products/Details/@l.ProductId">@l.Title</a>
+                                <div class="small text-muted">$@l.UnitPrice.ToString("0.00") each · @l.Stock in stock</div>
+                                @if (l.Quantity == 0) { <div class="small text-danger">Out of stock: please remove it.</div> }
+                            </div>
+                            <form method="post" asp-page-handler="Update" class="d-flex gap-1">
+                                <input type="hidden" name="productId" value="@l.ProductId" />
+                                <input type="number" name="quantity" value="@l.Quantity" min="1" max="@Math.Max(1, l.Stock)" class="form-control form-control-sm" style="width:70px" onchange="this.form.submit()" aria-label="Quantity" />
+                            </form>
+                            <div class="fw-bold text-end" style="width:90px">$@l.LineTotal.ToString("0.00")</div>
+                            <form method="post" asp-page-handler="Remove">
+                                <input type="hidden" name="productId" value="@l.ProductId" />
+                                <button class="btn btn-sm btn-link text-danger" title="Remove"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="col-lg-4">
+            <div class="panel">
+                <div class="d-flex justify-content-between"><span>Items (@Model.Groups.Sum(g => g.Lines.Sum(l => l.Quantity)))</span><b>$@Model.Subtotal.ToString("0.00")</b></div>
+                <div class="small text-muted mb-3">Shipping and coupons are calculated at checkout.</div>
+                <a href="/Checkout" class="btn btn-primary btn-lg w-100 rounded-pill">Go to checkout</a>
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <div class="small text-muted mt-2">You must sign in to check out. Your cart stays saved.</div>
+                }
+            </div>
+        </div>
+    </div>
+}

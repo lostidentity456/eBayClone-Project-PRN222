@@ -1,0 +1,32 @@
+@page
+@model CloneEbay.Web.Pages.Seller.InventoryModel
+@{
+    ViewData["Title"] = "Inventory";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Inventory</h1>
+    <div class="btn-group btn-group-sm">
+        <a href="/Seller/Inventory" class="btn btn-outline-secondary @(!Model.LowStock ? "active" : "")">All</a>
+        <a href="/Seller/Inventory?lowStock=true" class="btn btn-outline-secondary @(Model.LowStock ? "active" : "")">Low stock</a>
+    </div>
+</div>
+<form method="post" class="panel p-0">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>Product</th><th>Status</th><th>Sold</th><th style="width:140px">In stock</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.Products.Items)
+            {
+                <tr>
+                    <td><a href="/Products/Details/@p.Id">@p.Title</a></td>
+                    <td><partial name="_StatusBadge" model="p.Status" /></td>
+                    <td>@p.Sold</td>
+                    <td><input type="number" min="0" name="Stock[@p.Id]" value="@p.Stock" class="form-control form-control-sm @(p.Stock <= 3 ? "border-danger" : "")" aria-label="Stock for @p.Title" /></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="p-3 border-top"><button class="btn btn-primary">Save stock</button></div>
+</form>
+<partial name="_Pager" model="new PagerModel(Model.Products.Page, Model.Products.TotalPages)" />

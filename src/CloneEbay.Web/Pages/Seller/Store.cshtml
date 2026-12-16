@@ -1,0 +1,42 @@
+@page
+@model CloneEbay.Web.Pages.Seller.StoreModel
+@{
+    ViewData["Title"] = "Store profile";
+}
+<h1 class="h4 mb-3">Store profile</h1>
+<form method="post" enctype="multipart/form-data" class="panel">
+    <div class="store-banner mb-3" style="background-image:url('@Model.BannerUrl')"></div>
+    <div class="mb-2"><label asp-for="StoreName" class="form-label"></label><input asp-for="StoreName" class="form-control" /><span asp-validation-for="StoreName" class="text-danger small"></span></div>
+    <div class="mb-2"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" rows="4" class="form-control"></textarea></div>
+    <div class="mb-3"><label asp-for="Banner" class="form-label">Banner image (wide image, max 3 MB)</label><input asp-for="Banner" type="file" accept="image/*" class="form-control" /></div>
+    <button class="btn btn-primary">Save</button>
+    <a href="/Stores/Details/@User.UserId()" class="btn btn-link">View my store</a>
+</form>
+@if (Model.HasStore)
+{
+    var pol = Model.Policy;
+    <form method="post" asp-page-handler="Policy" class="panel mt-3">
+        <h2 class="h6">Return policy</h2>
+        <p class="small text-muted">Buyers see this policy on each of your products. Whatever you choose, items that are damaged, do not work
+            or are not as described are covered by the money back guarantee (30 days, you pay the return shipping).</p>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="acceptsReturns" value="true" id="acc" checked="@pol.AcceptsReturns" />
+            <input type="hidden" name="acceptsReturns" value="false" />
+            <label class="form-check-label" for="acc">I accept returns when the buyer changes their mind</label>
+        </div>
+        <div class="row g-2 mb-3">
+            <div class="col-sm-4"><label class="form-label small">Return time after delivery</label>
+                <select name="returnDays" class="form-select form-select-sm">
+                    <option value="30" selected="@(pol.ReturnDays == 30)">30 days</option>
+                    <option value="60" selected="@(pol.ReturnDays == 60)">60 days</option>
+                </select></div>
+            <div class="col-sm-6"><label class="form-label small">Return shipping for a change of mind</label>
+                <select name="paidBy" class="form-select form-select-sm">
+                    <option value="buyer" selected="@(pol.ReturnShippingPaidBy == "buyer")">The buyer pays</option>
+                    <option value="seller" selected="@(pol.ReturnShippingPaidBy == "seller")">I pay (free returns)</option>
+                </select></div>
+        </div>
+        <button class="btn btn-primary btn-sm">Save return policy</button>
+    </form>
+}
+

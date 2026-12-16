@@ -1,0 +1,117 @@
+@page "{id:int}"
+@model CloneEbay.Web.Pages.Cases.NotReceivedModel
+@using CloneEbay.Services.Cases
+@{
+    var d = Model.D;
+    var o = d.Order!;
+    var ship = Model.Ship;
+    ViewData["Title"] = $"Case #{d.Id} – item not received";
+    var now = DateTime.Now;
+    var late = d.Status == CaseStatuses.Open && d.SellerDeadline < now;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h1 class="h4 mb-0">Case #@d.Id – item not received</h1>
+            <div><partial name="_StatusBadge" model="d.Status" /></div>
+        </div>
+        <div class="small text-muted mb-3">Order <a href="/Orders/Details/@o.Id">#@o.Id</a> · @o.Items.FirstOrDefault()?.Product?.Title ·
+            buyer @d.RaisedByUser?.Username · seller @(o.Seller?.Store?.StoreName ?? o.Seller?.Username) · opened @d.CreatedAt?.ToString("dd/MM/yyyy HH:mm")</div>
+
+        @if (d.Status == CaseStatuses.Open)
+        {
+            <div class="alert @(late ? "alert-danger" : "alert-primary") py-2"><b>Next step:</b> the seller gives tracking that shows delivery, or refunds the buyer,
+                before <b>@d.SellerDeadline?.ToString("dd/MM/yyyy HH:mm")</b>@(late ? " (the time is over: the buyer can ask CloneEbay to step in)" : "").</div>
+        }
+        else if (d.Status == CaseStatuses.Escalated)
+        {
+            <div class="alert alert-warning py-2">CloneEbay is checking this case. We decide in 48 hours.</div>
+        }
+        else
+        {
+            <div class="alert alert-secondary py-2"><b>Closed</b> on @d.ClosedAt?.ToString("dd/MM/yyyy") · result: <b>@d.Outcome</b>
+                @if (d.RefundAmount > 0) { <span> · refund <b>$@d.RefundAmount.ToString("0.00")</b></span> }</div>
+        }
+
+        <div class="row g-3">
+            <div class="col-md-7">
+                <div class="panel mb-3">
+                    <h2 class="h6">Buyer</h2>
+                    <p style="white-space:pre-line">@(string.IsNullOrEmpty(d.Description) ? "The item did not arrive." : d.Description)</p>
+                    <h2 class="h6">Seller</h2>
+                    <p class="@(d.SellerResponse == null ? "text-muted small" : "")" style="white-space:pre-line">@(d.SellerResponse ?? "No answer yet.")</p>
+                    @if (d.Resolution != null)
+                    {
+                        <h2 class="h6">CloneEbay</h2>
+                        <div class="alert alert-info py-2 mb-0" style="white-space:pre-line">@d.Resolution</div>
+                    }
+                </div>
+
+                @if (Model.IsSeller && d.Status == CaseStatuses.Open)
+                {
+                    <div class="panel mb-3">
+                        <h2 class="h6">Your answer (seller)</h2>
+                        <form method="post" asp-page-handler="Answer" asp-route-id="@d.Id" class="mb-2">
+                            <textarea name="message" class="form-control form-control-sm mb-2" rows="2" maxlength="1000" required placeholder="Message to the buyer. The tracking number is added automatically."></textarea>
+                            <button class="btn btn-primary btn-sm">Send answer with tracking</button>
+                        </form>
+                        <form method="post" asp-page-handler="Refund" asp-route-id="@d.Id" onsubmit="return confirm('Refund $@Model.Refundable.ToString("0.00") and close the case?')">
+                            <button class="btn btn-outline-success btn-sm">Refund the buyer</button>
+                        </form>
+                        <p class="small text-muted mt-2 mb-0">If the buyer asks CloneEbay to step in, we check the tracking.
+                            Tracking that shows delivery protects you. Without it, the buyer gets the money back.</p>
+                    </div>
+                }
+                @if (Model.IsBuyer && d.Status != CaseStatuses.Closed)
+                {
+                    <div class="panel mb-3">
+                        @if (CaseRules.BuyerCanEscalate(d, now))
+                        {
+                            <form method="post" asp-page-handler="Escalate" asp-route-id="@d.Id" class="d-flex gap-2 mb-2">
+                                <input name="why" class="form-control form-control-sm" maxlength="300" placeholder="Anything CloneEbay must know (optional)" />
+                                <button class="btn btn-danger btn-sm text-nowrap">Ask CloneEbay to step in</button>
+                            </form>
+                        }
+                        else if (d.Status == CaseStatuses.Open)
+                        {
+                            <p class="small text-muted">You can ask CloneEbay to step in after @d.SellerDeadline?.ToString("dd/MM/yyyy HH:mm"), if the seller does not solve the problem.</p>
+                        }
+                        <form method="post" asp-page-handler="Close" asp-route-id="@d.Id" onsubmit="return confirm('Close the case? Do this only if you received the item.')">
+                            <button class="btn btn-link btn-sm p-0">I received the item – close the case</button>
+                        </form>
+                    </div>
+                }
+                @if (Model.CanDecide && d.Status == CaseStatuses.Escalated)
+                {
+                    var (suggest, why) = CaseRules.SuggestNotReceived(ship);
+                    <div class="panel mb-3 border-primary">
+                        <h2 class="h6">Decision (CloneEbay support)</h2>
+                        <div class="alert alert-light border small py-2">Suggested: <b>@(suggest == CaseOutcomes.DecidedForBuyer ? "refund the buyer" : "decide for the seller")</b>. @why</div>
+                        <form method="post" asp-page-handler="Decide" asp-route-id="@d.Id">
+                            <textarea name="note" class="form-control form-control-sm mb-2" rows="2" maxlength="500" required placeholder="Reason for the decision (both members see it)">@why</textarea>
+                            <button name="forBuyer" value="true" class="btn btn-success btn-sm">Refund the buyer ($@Model.Refundable.ToString("0.00"))</button>
+                            <button name="forBuyer" value="false" class="btn btn-outline-secondary btn-sm">Decide for the seller (no refund)</button>
+                        </form>
+                    </div>
+                }
+            </div>
+            <div class="col-md-5">
+                <div class="panel">
+                    <h2 class="h6">Shipment</h2>
+                    @if (ship == null)
+                    {
+                        <p class="small text-danger mb-0">No shipment. The seller did not send the parcel.</p>
+                    }
+                    else
+                    {
+                        <div class="small">@ship.Carrier</div>
+                        <div class="small">Tracking: <b>@(ship.TrackingNumber ?? "none")</b></div>
+                        <div class="small">Status: <partial name="_StatusBadge" model="ship.Status" /></div>
+                        <div class="small">Expected: @ship.EstimatedArrival?.ToString("dd/MM/yyyy")</div>
+                    }
+                </div>
+            </div>
+        </div>
+        <a href="@(User.CanSupport() && !Model.IsBuyer && !Model.IsSeller ? "/Admin/Cases" : "/Cases")" class="small">Back to returns and cases</a>
+    </div>
+</div>

@@ -1,0 +1,39 @@
+# Load-balanced demo: SQL Server + 2 app instances + Nginx.
+#   docker compose up --build      then open http://localhost:8080
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Your_strong_Passw0rd}"
+    ports: ["14330:1433"]
+    volumes: [dbdata:/var/opt/mssql]
+
+  web1: &web
+    build: .
+    depends_on: [db]
+    environment:
+      ConnectionStrings__CloneEbayDB: "Server=db;Database=CloneEbayDB;User Id=sa;Password=${SA_PASSWORD:-Your_strong_Passw0rd};TrustServerCertificate=True;MultipleActiveResultSets=True"
+      DataProtection__KeyPath: /keys          # shared key ring: a cookie from web1 also works on web2
+      Admin__RequireTwoFactor: "true"
+    volumes: [keys:/keys, uploads:/app/wwwroot/uploads]
+    restart: unless-stopped
+
+  web2:
+    <<: *web
+    environment:
+      ConnectionStrings__CloneEbayDB: "Server=db;Database=CloneEbayDB;User Id=sa;Password=${SA_PASSWORD:-Your_strong_Passw0rd};TrustServerCertificate=True;MultipleActiveResultSets=True"
+      DataProtection__KeyPath: /keys
+      Database__Seed: "false"
+      Database__EnsureCreated: "false"
+
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on: [web1, web2]
+    ports: ["8080:80"]
+    volumes: [./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro]
+
+volumes:
+  dbdata:
+  keys:
+  uploads:

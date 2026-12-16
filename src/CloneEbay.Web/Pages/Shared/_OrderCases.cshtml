@@ -1,0 +1,23 @@
+@model (List<ReturnRequest> Returns, List<Dispute> Cases)
+@if (Model.Returns.Count > 0 || Model.Cases.Count > 0)
+{
+    <div class="panel mb-3">
+        <h2 class="h6">Returns and cases</h2>
+        @foreach (var r in Model.Returns)
+        {
+            <div class="small border-bottom py-1 d-flex justify-content-between gap-2">
+                <span><a href="/Cases/Return/@r.Id">Return #@r.Id</a> · @ReturnReasons.Text(r.ReasonCode) · @r.CreatedAt?.ToString("dd/MM/yyyy")
+                    @if (r.RefundAmount > 0) { <span class="text-success">· refund $@r.RefundAmount.ToString("0.00")</span> }</span>
+                <span><partial name="_StatusBadge" model="r.Status" /></span>
+            </div>
+        }
+        @foreach (var d in Model.Cases)
+        {
+            <div class="small border-bottom py-1 d-flex justify-content-between gap-2">
+                <span><a href="/Cases/NotReceived/@d.Id">Case #@d.Id</a> · item not received · @d.CreatedAt?.ToString("dd/MM/yyyy")
+                    @if (d.RefundAmount > 0) { <span class="text-success">· refund $@d.RefundAmount.ToString("0.00")</span> }</span>
+                <span><partial name="_StatusBadge" model="d.Status" /></span>
+            </div>
+        }
+    </div>
+}

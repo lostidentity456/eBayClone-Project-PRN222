@@ -1,0 +1,37 @@
+@page "{id:int}"
+@model CloneEbay.Web.Pages.Seller.Orders.LabelModel
+@{
+    Layout = null;
+    var o = Model.Order;
+    var s = Model.Ship;
+    var cod = o.Payments.Any(p => p.Method == PaymentMethods.Cod && p.Status == PaymentStatuses.Pending);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Shipping label #@o.Id</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .label { width: 420px; border: 3px solid #000; padding: 14px; }
+        .row { display: flex; justify-content: space-between; border-bottom: 1px dashed #000; padding: 8px 0; }
+        .big { font-size: 22px; font-weight: bold; }
+        .barcode { font-family: 'Courier New', monospace; font-size: 26px; letter-spacing: 3px; text-align: center; padding: 10px 0; }
+        .bars { height: 60px; background: repeating-linear-gradient(90deg, #000 0 2px, #fff 2px 4px, #000 4px 7px, #fff 7px 8px); }
+        @@media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+<button class="no-print" onclick="window.print()">Print</button>
+<div class="label">
+    <div class="row"><span class="big">@s.Carrier</span><span>@DateTime.Now.ToString("dd/MM/yyyy")</span></div>
+    <div class="bars"></div>
+    <div class="barcode">@s.TrackingNumber</div>
+    <div class="row"><div><b>FROM</b><br />@(o.Seller?.Store?.StoreName ?? o.Seller?.Username)<br />CloneEbay seller #@o.SellerId</div></div>
+    <div class="row"><div><b>TO</b><br /><span class="big">@o.Address?.FullName</span><br />@o.Address?.Phone<br />@o.Address?.Street<br />@o.Address?.City, @o.Address?.State<br />@o.Address?.Country</div></div>
+    <div class="row"><span>Order #@o.Id · @o.Items.Sum(i => i.Quantity) item(s)</span><span>ETA @s.EstimatedArrival?.ToString("dd/MM")</span></div>
+    <div class="row" style="border:none"><span class="big">@(cod ? $"COD: ${o.TotalPrice:0.00}" : "PREPAID")</span></div>
+</div>
+<p style="font-size:12px;color:#666">Simulated shipping label – for demo only.</p>
+</body>
+</html>

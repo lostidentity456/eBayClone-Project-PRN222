@@ -1,0 +1,5 @@
+@model (string Text, DateTime? When, bool Done)
+<li class="small mb-1 @(Model.Done ? "" : "text-muted")">
+    <i class="bi @(Model.Done ? "bi-check-circle-fill text-success" : "bi-circle")"></i> @Model.Text
+    @if (Model.When != null) { <span class="text-muted">– @Model.When.Value.ToString("dd/MM/yyyy HH:mm")</span> }
+</li>

@@ -1,0 +1,21 @@
+@page
+@model CloneEbay.Web.Pages.Account.LoginTwoFactorModel
+@{
+    ViewData["Title"] = "Two-step verification";
+}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <form method="post" class="panel">
+            <h1 class="h4"><i class="bi bi-shield-lock"></i> Two-step verification</h1>
+            <p class="small text-muted">Admin accounts need a second step. We sent a 6-digit code to your e-mail.</p>
+            @if (TempData["DevCode"] is string dev)
+            {
+                <div class="alert alert-info small">Development only – your code is <b>@dev</b> (it is also in App_Data/emails).</div>
+            }
+            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <input asp-for="Code" class="form-control form-control-lg text-center mb-3" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus placeholder="000000" />
+            <button class="btn btn-primary w-100 rounded-pill">Verify</button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,34 @@
+@page
+@model CloneEbay.Web.Pages.Notifications.IndexModel
+@{
+    ViewData["Title"] = "Notifications";
+    string Icon(string t) => t switch { "order" => "bi-box-seam", "promo" => "bi-tag", "feedback" => "bi-chat-square-text", "admin" => "bi-shield", _ => "bi-info-circle" };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Notifications</h1>
+    <form method="post" asp-page-handler="ReadAll"><button class="btn btn-sm btn-outline-secondary">Mark all as read</button></form>
+</div>
+<ul class="nav nav-pills small mb-3">
+    @foreach (var (v, l) in new[] { ("", "All"), ("order", "Orders"), ("promo", "Promotions"), ("feedback", "Feedback"), ("system", "System") })
+    {
+        <li class="nav-item"><a class="nav-link @((Model.Type ?? "") == v ? "active" : "")" href="/Notifications?type=@v">@l</a></li>
+    }
+</ul>
+<div class="list-group">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="list-group-item text-muted">No notifications.</div>
+    }
+    @foreach (var n in Model.Items)
+    {
+        <a href="@(n.Link ?? "#")" class="list-group-item list-group-item-action @(n.IsRead ? "" : "list-group-item-primary")">
+            <div class="d-flex gap-2">
+                <i class="bi @Icon(n.Type) fs-5"></i>
+                <div class="flex-grow-1">
+                    <div class="d-flex justify-content-between"><b>@n.Title</b><small class="text-muted">@n.CreatedAt.ToString("dd/MM HH:mm")</small></div>
+                    <div class="small">@n.Content</div>
+                </div>
+            </div>
+        </a>
+    }
+</div>

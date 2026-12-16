@@ -1,0 +1,28 @@
+@page
+@model CloneEbay.Web.Pages.Admin.FeedbackModel
+@{
+    ViewData["Title"] = "User feedback";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Feedback from users</h1>
+    <div class="btn-group btn-group-sm">
+        @foreach (var s in new[] { "Open", "Answered", "Closed", "" })
+        {
+            <a href="?Status=@s" class="btn btn-outline-secondary @((Model.Status ?? "") == s ? "active" : "")">@(s == "" ? "All" : s)</a>
+        }
+    </div>
+</div>
+@if (Model.Items.Count == 0) { <div class="panel text-muted">Nothing here.</div> }
+@foreach (var f in Model.Items)
+{
+    <div class="panel mb-2">
+        <div class="d-flex justify-content-between"><b>@f.Subject</b><span class="badge bg-light text-dark">@f.Status</span></div>
+        <div class="small text-muted">@f.User?.Username (@f.User?.Email) · @f.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+        <p class="mb-2" style="white-space:pre-line">@f.Content</p>
+        <form method="post" asp-page-handler="Reply" asp-route-id="@f.Id" class="d-flex gap-2 flex-wrap">
+            <input name="reply" value="@f.AdminReply" class="form-control form-control-sm flex-grow-1" placeholder="Reply to the user" style="min-width:200px" />
+            <div class="form-check align-self-center"><input type="checkbox" name="close" value="true" class="form-check-input" id="c@(f.Id)" /><label for="c@(f.Id)" class="form-check-label small">Close</label></div>
+            <button class="btn btn-sm btn-primary">Send</button>
+        </form>
+    </div>
+}

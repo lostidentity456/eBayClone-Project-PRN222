@@ -1,0 +1,47 @@
+@page
+@model CloneEbay.Web.Pages.Seller.FeedbackModel
+@{
+    ViewData["Title"] = "Feedback";
+    var p = Model.Profile;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Feedback</h1>
+    <a class="btn btn-outline-secondary btn-sm" href="/Members/Feedback/@User.UserId()">Public feedback profile</a>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="panel text-center"><div class="fs-3 fw-bold">@p.AsSeller.Score</div><div class="small text-muted">Score as seller</div></div></div>
+    <div class="col-md-3"><div class="panel text-center"><div class="fs-3 fw-bold">@(p.AsSeller.PositivePercent?.ToString("0.#") ?? "–")%</div><div class="small text-muted">Positive (12 months)</div></div></div>
+    <div class="col-md-3"><div class="panel text-center"><div class="fs-3 fw-bold">@p.AsSeller.Month12.Neutral / @p.AsSeller.Month12.Negative</div><div class="small text-muted">Neutral / negative (12 months)</div></div></div>
+    <div class="col-md-3"><div class="panel text-center"><div class="fs-3 fw-bold">@p.SellerRatings.Average.ToString("0.0")</div><div class="small text-muted">Detailed ratings average</div></div></div>
+</div>
+
+<div class="panel mb-3">
+    <h2 class="h6">Leave feedback for buyers (@Model.Pending.Count)</h2>
+    @if (Model.Pending.Count == 0) { <p class="small text-muted mb-0">Nothing to do.</p> }
+    @foreach (var o in Model.Pending)
+    {
+        <form method="post" asp-page-handler="LeaveFeedback" class="d-flex flex-wrap gap-2 align-items-center border-top py-2">
+            <input type="hidden" name="orderId" value="@o.OrderId" />
+            <span class="small" style="min-width:260px"><a href="/Seller/Orders/Details/@o.OrderId">#@o.OrderId</a> @o.Title – buyer <b>@o.OtherName</b> (until @o.Until.ToString("dd/MM"))</span>
+            <input name="comment" class="form-control form-control-sm" style="max-width:300px" maxlength="500" placeholder="Great buyer, thank you!" aria-label="Comment" />
+            <button class="btn btn-sm btn-success">Leave positive</button>
+        </form>
+    }
+</div>
+
+<div class="panel">
+    <h2 class="h6">Feedback from buyers</h2>
+    <p class="small text-muted">You can reply once to each feedback. For a neutral or negative rating you can ask the buyer once to revise it,
+        in the first 30 days (@Model.RevisionsUsed of @Model.RevisionsMax requests used in 12 months).</p>
+    @foreach (var f in Model.Received)
+    {
+        <div class="border-top py-2">
+            <div class="small">
+                <partial name="_RatingIcon" model="f.Rating" /> <b>@CloneEbay.Data.Entities.FeedbackRatings.Name(f.Rating)</b> – @f.Comment
+                <span class="text-muted">· @f.FromUser?.Username · <a href="/Seller/Orders/Details/@f.OrderId">order #@f.OrderId</a> · @f.CreatedAt.ToString("dd/MM/yyyy")</span>
+                @if (f.ItemAsDescribed != null) { <span class="text-muted">· ratings @f.ItemAsDescribed/@f.Communication/@f.ShippingTime/@f.ShippingCharges</span> }
+            </div>
+            <partial name="_SellerFeedbackActions" model="(f, Model.CanRequest(f))" />
+        </div>
+    }
+</div>

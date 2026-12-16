@@ -1,0 +1,16 @@
+@page
+@model CloneEbay.Web.Pages.Admin.BroadcastModel
+@{
+    ViewData["Title"] = "Broadcast";
+}
+<h1 class="h4 mb-3">Send a message to all users</h1>
+<form method="post" class="panel" style="max-width:720px">
+    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+    <div class="mb-2"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /><span asp-validation-for="Title" class="text-danger small"></span></div>
+    <div class="mb-2"><label asp-for="Body" class="form-label">Message</label><textarea asp-for="Body" rows="5" class="form-control"></textarea><span asp-validation-for="Body" class="text-danger small"></span></div>
+    <div class="mb-2"><label asp-for="Type" class="form-label">Type</label>
+        <select asp-for="Type" class="form-select"><option value="system">System warning / notice</option><option value="promo">Promotion</option></select></div>
+    <div class="form-check mb-3"><input asp-for="SendEmail" class="form-check-input" /><label asp-for="SendEmail" class="form-check-label">Also send by e-mail</label></div>
+    <button class="btn btn-danger" onclick="return confirm('Send to ALL users?')"><i class="bi bi-megaphone"></i> Send to all users</button>
+    <div class="small text-muted mt-2">Users who are online get it at once (real-time).</div>
+</form>

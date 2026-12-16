@@ -1,0 +1,32 @@
+@model string?
+@{
+    var css = Model switch
+    {
+        "Pending" => "bg-warning text-dark",
+        "Processing" => "bg-info text-dark",
+        "Confirmed" => "bg-primary",
+        "Shipped" => "bg-primary",
+        "Delivered" => "bg-success",
+        "Completed" => "bg-success",
+        "Approved" => "bg-success",
+        "Resolved" => "bg-success",
+        "Failed" => "bg-danger",
+        "Rejected" => "bg-danger",
+        "Cancelled" => "bg-secondary",
+        "Returned" => "bg-dark",
+        "Refunded" => "bg-dark",
+        "Open" => "bg-warning text-dark",
+        "InReview" => "bg-info text-dark",
+        "Requested" => "bg-warning text-dark",
+        "PartialOffered" => "bg-info text-dark",
+        "WaitingShipment" => "bg-info text-dark",
+        "ItemReceived" => "bg-primary",
+        "Escalated" => "bg-danger",
+        "Closed" => "bg-secondary",
+        "active" => "bg-success",
+        "hidden" => "bg-secondary",
+        "banned" => "bg-danger",
+        _ => "bg-light text-dark",
+    };
+}
+<span class="badge @css">@Model</span>

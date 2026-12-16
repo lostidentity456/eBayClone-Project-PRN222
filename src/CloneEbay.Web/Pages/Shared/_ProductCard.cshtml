@@ -1,0 +1,26 @@
+@model CloneEbay.Services.Catalog.ProductCard
+<div class="card product-card h-100">
+    <a href="/Products/Details/@Model.Id" class="ratio ratio-4x3 bg-light">
+        <img src="@Model.Image" alt="@Model.Title" class="card-img-top object-fit-cover" loading="lazy" onerror="this.src='/img/placeholder.svg'" />
+    </a>
+    <div class="card-body p-2 d-flex flex-column">
+        <a href="/Products/Details/@Model.Id" class="product-title stretched-link">@Model.Title</a>
+        <div class="small text-muted">@Model.Condition</div>
+        @if (Model.IsAuction)
+        {
+            <div class="price mt-auto">$@((Model.TopBid ?? Model.Price).ToString("0.00"))</div>
+            <div class="small text-danger"><i class="bi bi-hammer"></i> Auction · <span data-countdown="@Model.AuctionEndTime?.ToString("o")"></span></div>
+        }
+        else
+        {
+            <div class="price mt-auto">$@Model.Price.ToString("0.00")</div>
+            @if (Model.Stock <= 3 && Model.Stock > 0) { <div class="small text-danger">Only @Model.Stock left</div> }
+            else if (Model.Stock <= 0) { <div class="small text-muted">Out of stock</div> }
+        }
+        @if (Model.ReviewCount > 0)
+        {
+            <div class="small"><partial name="_Stars" model="Model.AvgRating" /> <span class="text-muted">(@Model.ReviewCount)</span></div>
+        }
+        <div class="small text-muted text-truncate">@Model.SellerName</div>
+    </div>
+</div>

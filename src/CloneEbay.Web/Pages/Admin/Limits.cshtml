@@ -1,0 +1,38 @@
+@page
+@model CloneEbay.Web.Pages.Admin.LimitsModel
+@{
+    ViewData["Title"] = "Selling limits";
+}
+<h1 class="h4">Selling limit requests</h1>
+<p class="small text-muted">Check the seller's history before you approve. You can give less than the request. Each decision goes into the secure audit log.</p>
+@if (Model.Rows.Count == 0)
+{
+    <div class="panel text-muted small">No requests.</div>
+}
+@foreach (var (r, s) in Model.Rows)
+{
+    <div class="panel mb-3 @(r.Status == RequestStatuses.Pending ? "border-primary" : "")">
+        <div class="d-flex justify-content-between flex-wrap gap-2">
+            <div><b>@(r.Seller?.Store?.StoreName ?? r.Seller?.Username)</b> <span class="small text-muted">(@r.Seller?.Email) · @r.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span></div>
+            <partial name="_StatusBadge" model="r.Status" />
+        </div>
+        <div class="small mt-1">Asks for <b>@r.RequestedItems items / $@r.RequestedValue.ToString("N0")</b> each month (now @r.CurrentItems / $@r.CurrentValue.ToString("N0")).</div>
+        <div class="small text-muted">Seller: @s.Limits.Tier.Name · account @s.AccountDays days · @s.Delivered delivered orders · @s.Defects cases against ·
+            @(s.PositivePercent?.ToString("0.0") ?? "–")% positive · score @s.FeedbackScore · used this month @s.Used.Items items / $@s.Used.Value.ToString("N0")</div>
+        <p class="small mt-1 mb-2" style="white-space:pre-line">“@r.Reason”</p>
+        @if (r.Status == RequestStatuses.Pending)
+        {
+            <form method="post" asp-page-handler="Decide" asp-route-id="@r.Id" class="d-flex flex-wrap gap-2 align-items-center">
+                <input name="items" type="number" min="1" max="10000" value="@r.RequestedItems" class="form-control form-control-sm" style="max-width:110px" title="Items" />
+                <input name="value" type="number" min="1" max="1000000" value="@r.RequestedValue.ToString("0")" class="form-control form-control-sm" style="max-width:130px" title="Value ($)" />
+                <input name="note" maxlength="300" class="form-control form-control-sm" style="max-width:300px" placeholder="Note to the seller (needed to reject)" />
+                <button name="approve" value="true" class="btn btn-success btn-sm">Approve</button>
+                <button name="approve" value="false" class="btn btn-outline-danger btn-sm">Reject</button>
+            </form>
+        }
+        else
+        {
+            <div class="small">Decided @r.DecidedAt?.ToString("dd/MM/yyyy") @(r.ApprovedItems != null ? $"– gave {r.ApprovedItems} items / ${r.ApprovedValue:N0}" : "") @r.DecisionNote</div>
+        }
+    </div>
+}

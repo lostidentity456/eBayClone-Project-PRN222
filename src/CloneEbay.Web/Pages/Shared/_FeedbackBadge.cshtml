@@ -1,0 +1,6 @@
+@model (int UserId, int Score, decimal? Percent)
+@{
+    var star = CloneEbay.Services.Feedbacks.FeedbackRules.Star(Model.Score);
+}
+<a href="/Members/Feedback/@Model.UserId" class="text-decoration-none" title="Feedback score">(<span>@Model.Score</span>@if (star != null) { <i class="bi bi-star-fill ms-1" style="color:@star.Color" title="@star.Name"></i> })</a>
+@if (Model.Percent != null) { <span>@Model.Percent.Value.ToString("0.#")% positive feedback</span> }

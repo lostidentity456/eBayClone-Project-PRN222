@@ -1,0 +1,7 @@
+@model (string Name, string Label)
+<div class="col-sm-6 col-lg-3">
+    <label class="form-label small mb-0" for="@Model.Name">@Model.Label</label>
+    <select id="@Model.Name" name="@Model.Name" class="form-select form-select-sm">
+        @for (var s = 5; s >= 1; s--) { <option value="@s">@s ★</option> }
+    </select>
+</div>

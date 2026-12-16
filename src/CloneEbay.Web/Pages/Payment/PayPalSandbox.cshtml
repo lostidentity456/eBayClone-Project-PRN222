@@ -1,0 +1,27 @@
+@page
+@model CloneEbay.Web.Pages.Payment.PayPalSandboxModel
+@{
+    ViewData["Title"] = "Payment sandbox";
+}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="panel shadow-sm">
+            <div class="text-center mb-3">
+                <div class="badge bg-warning text-dark mb-2">SIMULATION – no real money</div>
+                <h1 class="h4">Payment gateway sandbox</h1>
+                <p class="text-muted small">This page acts as the external payment provider.</p>
+            </div>
+            <table class="table table-sm">
+                <tr><th>Merchant</th><td>CloneEbay</td></tr>
+                <tr><th>Orders</th><td>@string.Join(", ", Model.Data!.OrderIds.Select(i => "#" + i))</td></tr>
+                <tr><th>Amount</th><td class="fs-4 fw-bold">$@Model.Data.Amount.ToString("0.00") USD</td></tr>
+                <tr><th>Link expires</th><td>@Model.Data.ExpiresAt.ToLocalTime().ToString("HH:mm:ss")</td></tr>
+            </table>
+            <form method="post">
+                <input type="hidden" asp-for="Token" />
+                <button asp-page-handler="Approve" class="btn btn-primary btn-lg w-100 rounded-pill mb-2"><i class="bi bi-lock"></i> Approve payment</button>
+                <button asp-page-handler="Cancel" class="btn btn-outline-secondary w-100 rounded-pill">Cancel and go back</button>
+            </form>
+        </div>
+    </div>
+</div>

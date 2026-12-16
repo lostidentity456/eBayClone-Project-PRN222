@@ -1,0 +1,79 @@
+@page
+@model CloneEbay.Web.Pages.Seller.AuctionsModel
+@{
+    ViewData["Title"] = "Auctions";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Auctions</h1>
+    <a class="btn btn-primary btn-sm" href="/Seller/Products/Edit"><i class="bi bi-plus-lg"></i> New listing</a>
+</div>
+<div class="alert alert-light border small">
+    <b>How auctions end.</b> When the time ends, the highest bidder wins at the current price and gets an order.
+    The winner must pay in @Model.Options.PaymentDays days. If the winner does not pay, the order is cancelled and the
+    buyer gets an unpaid item strike. Then you can send a <b>second chance offer</b> to another bidder, for that bidder's highest bid.
+    You can also do this when the reserve price was not met. An unsold item can be <b>relisted</b>.
+</div>
+@if (Model.Rows.Count == 0)
+{
+    <p class="text-muted">You have no auctions. To make one, create a listing and switch on "Sell by auction".</p>
+}
+@foreach (var r in Model.Rows)
+{
+    <div class="panel mb-2">
+        <div class="d-flex flex-wrap gap-3 align-items-start">
+            <img src="@r.Image" width="64" height="64" class="rounded object-fit-cover" alt="" onerror="this.src='/img/placeholder.svg'" />
+            <div class="flex-grow-1">
+                <a href="/Products/Details/@r.ProductId" class="fw-semibold">@r.Title</a>
+                <span class="badge @(r.State == "Live" ? "bg-success" : r.State.StartsWith("Sold") ? "bg-primary" : "bg-secondary") ms-1">@r.State</span>
+                <div class="small text-muted">
+                    Start $@r.StartPrice.ToString("0.00")
+                    @if (r.ReservePrice != null) { <span>· reserve $@r.ReservePrice.Value.ToString("0.00")</span> }
+                    @if (r.BuyItNowPrice != null) { <span>· Buy it now $@r.BuyItNowPrice.Value.ToString("0.00")</span> }
+                    · @r.Bids bids from @r.Bidders bidders · ends @r.EndTime.ToString("dd/MM/yyyy HH:mm")
+                </div>
+                @if (r.OrderId != null)
+                {
+                    <div class="small">Buyer: <b>@r.WinnerName</b> · <a href="/Seller/Orders/Details/@r.OrderId">order #@r.OrderId</a> <partial name="_StatusBadge" model="r.OrderStatus" /></div>
+                }
+                @if (r.OpenOffer != null)
+                {
+                    <div class="small text-warning-emphasis">Second chance offer to <b>@r.OpenOfferBuyer</b> for $@r.OpenOffer.Price.ToString("0.00"), open until @r.OpenOffer.ExpiresAt.ToString("dd/MM HH:mm").</div>
+                }
+            </div>
+            <div class="text-end">
+                <div class="small text-muted">@(r.State == "Live" ? "Current price" : "Final price")</div>
+                <div class="fs-5 fw-bold">$@r.Price.ToString("0.00")</div>
+            </div>
+        </div>
+        @if (r.Candidates.Count > 0 || r.CanRelist)
+        {
+            <div class="d-flex flex-wrap gap-3 border-top mt-2 pt-2">
+                @if (r.Candidates.Count > 0)
+                {
+                    <form method="post" asp-page-handler="SecondChance" class="d-flex flex-wrap gap-2 align-items-center">
+                        <input type="hidden" name="productId" value="@r.ProductId" />
+                        <label class="small" for="buyer-@r.ProductId">Second chance offer to</label>
+                        <select id="buyer-@r.ProductId" name="buyerId" class="form-select form-select-sm" style="width:auto">
+                            @foreach (var c in r.Candidates) { <option value="@c.BidderId">@c.Name – $@c.MaxAmount.ToString("0.00")</option> }
+                        </select>
+                        <select name="days" class="form-select form-select-sm" style="width:auto" aria-label="Offer length">
+                            @foreach (var d in Model.Options.SecondChanceDays) { <option value="@d" selected="@(d == 3)">@d day(s)</option> }
+                        </select>
+                        <button class="btn btn-sm btn-outline-primary">Send offer</button>
+                    </form>
+                }
+                @if (r.CanRelist)
+                {
+                    <form method="post" asp-page-handler="Relist" class="d-flex gap-2 align-items-center">
+                        <input type="hidden" name="productId" value="@r.ProductId" />
+                        <label class="small" for="days-@r.ProductId">Relist for</label>
+                        <select id="days-@r.ProductId" name="days" class="form-select form-select-sm" style="width:auto">
+                            @foreach (var d in Model.Options.DurationDays) { <option value="@d" selected="@(d == 7)">@d days</option> }
+                        </select>
+                        <button class="btn btn-sm btn-outline-secondary">Relist</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+}

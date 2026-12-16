@@ -1,0 +1,41 @@
+@page
+@model CloneEbay.Web.Pages.Account.ProfileModel
+@{
+    ViewData["Title"] = "My profile";
+    var u = Model.Account;
+}
+<h1 class="h4 mb-3">My profile</h1>
+@if (!u.IsEmailVerified)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center">
+        <span>Your e-mail is not confirmed yet.</span>
+        <form method="post" asp-page-handler="Resend"><button class="btn btn-sm btn-warning">Send the link again</button></form>
+    </div>
+}
+<div class="row g-3">
+    <div class="col-lg-6">
+        <form method="post" enctype="multipart/form-data" class="panel">
+            <h2 class="h6">Personal information</h2>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                @if (!string.IsNullOrEmpty(u.AvatarUrl)) { <img src="@u.AvatarUrl" width="72" height="72" class="rounded-circle object-fit-cover" alt="Avatar" /> }
+                else { <i class="bi bi-person-circle" style="font-size:4.5rem"></i> }
+                <div>
+                    <div><b>@u.Email</b> @if (u.IsEmailVerified) { <span class="badge bg-success">confirmed</span> }</div>
+                    <div class="small text-muted">Role: @u.Role @(u.AdminLevel != null ? $"({u.AdminLevel})" : "") · Seller status: @u.SellerStatus · Member since @u.CreatedAt?.ToString("dd/MM/yyyy")</div>
+                </div>
+            </div>
+            <div class="mb-2"><label asp-for="Username" class="form-label">User name</label><input asp-for="Username" class="form-control" /><span asp-validation-for="Username" class="text-danger small"></span></div>
+            <div class="mb-3"><label asp-for="Avatar" class="form-label">Avatar (JPG/PNG, max 3 MB)</label><input asp-for="Avatar" type="file" accept="image/*" class="form-control" /></div>
+            <button class="btn btn-primary">Save</button>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <form method="post" asp-page-handler="Password" class="panel">
+            <h2 class="h6">Change password</h2>
+            <div class="mb-2"><label class="form-label" for="current">Current password</label><input id="current" name="current" type="password" class="form-control" autocomplete="current-password" required /></div>
+            <div class="mb-2"><label class="form-label" for="next">New password</label><input id="next" name="next" type="password" class="form-control" autocomplete="new-password" minlength="8" required /></div>
+            <div class="mb-3"><label class="form-label" for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" class="form-control" autocomplete="new-password" required /></div>
+            <button class="btn btn-outline-primary">Change password</button>
+        </form>
+    </div>
+</div>

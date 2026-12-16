@@ -1,0 +1,21 @@
+@page
+@model CloneEbay.Web.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Create an account";
+}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <form method="post" class="panel">
+            <h1 class="h4 mb-3">Create an account</h1>
+            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+            <div class="mb-2"><label asp-for="Input.Username" class="form-label"></label><input asp-for="Input.Username" class="form-control" autocomplete="username" /><span asp-validation-for="Input.Username" class="text-danger small"></span></div>
+            <div class="mb-2"><label asp-for="Input.Email" class="form-label"></label><input asp-for="Input.Email" class="form-control" autocomplete="email" /><span asp-validation-for="Input.Email" class="text-danger small"></span></div>
+            <div class="mb-2"><label asp-for="Input.Password" class="form-label"></label><input asp-for="Input.Password" class="form-control" autocomplete="new-password" /><span asp-validation-for="Input.Password" class="text-danger small"></span></div>
+            <div class="mb-3"><label asp-for="Input.ConfirmPassword" class="form-label"></label><input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span></div>
+            <partial name="_Captcha" />
+            <button class="btn btn-primary w-100 rounded-pill">Create account</button>
+            <div class="text-center small mt-3">Already have an account? <a href="/Account/Login">Sign in</a></div>
+        </form>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,33 @@
+@page
+@model CloneEbay.Web.Pages.Feedback.IndexModel
+@{
+    ViewData["Title"] = "Help & feedback";
+}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <form method="post" class="panel">
+            <h1 class="h5">Send feedback to CloneEbay</h1>
+            <p class="small text-muted">Report a bug, ask a question, or give us an idea. An admin will reply here.</p>
+            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+            <div class="mb-2"><label asp-for="Subject" class="form-label">Subject</label><input asp-for="Subject" class="form-control" /><span asp-validation-for="Subject" class="text-danger small"></span></div>
+            <div class="mb-2"><label asp-for="Body" class="form-label">Message</label><textarea asp-for="Body" rows="5" class="form-control"></textarea><span asp-validation-for="Body" class="text-danger small"></span></div>
+            <button class="btn btn-primary">Send</button>
+        </form>
+    </div>
+    <div class="col-lg-7">
+        <div class="panel">
+            <h2 class="h5">My messages</h2>
+            @if (Model.Mine.Count == 0) { <p class="text-muted small mb-0">You did not send feedback yet.</p> }
+            @foreach (var f in Model.Mine)
+            {
+                <div class="border-bottom py-2">
+                    <div class="d-flex justify-content-between"><b>@f.Subject</b><span class="badge bg-light text-dark">@f.Status</span></div>
+                    <div class="small text-muted">@f.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                    <div class="small" style="white-space:pre-line">@f.Content</div>
+                    @if (!string.IsNullOrEmpty(f.AdminReply)) { <div class="small bg-light rounded p-2 mt-1"><b>CloneEbay:</b> @f.AdminReply</div> }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

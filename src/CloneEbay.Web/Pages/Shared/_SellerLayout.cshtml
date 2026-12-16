@@ -1,0 +1,8 @@
+@{
+    Layout = "_Layout";
+}
+<div class="row g-3">
+    <aside class="col-lg-2 no-print"><partial name="_SellerNav" /></aside>
+    <div class="col-lg-10">@RenderBody()</div>
+</div>
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

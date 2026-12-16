@@ -1,0 +1,117 @@
+@page "{id:int}"
+@model CloneEbay.Web.Pages.Seller.Orders.DetailsModel
+@{
+    var o = Model.Order;
+    ViewData["Title"] = $"Order #{o.Id}";
+    var ship = o.Shipments.OrderByDescending(s => s.Id).FirstOrDefault();
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h4 mb-0">Order #@o.Id <partial name="_StatusBadge" model="o.Status" /></h1>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (o.Status == OrderStatuses.Processing)
+        {
+            <form method="post" asp-page-handler="Confirm" asp-route-id="@o.Id"><button class="btn btn-primary"><i class="bi bi-check2"></i> Confirm order</button></form>
+        }
+        @if (o.Status == OrderStatuses.Confirmed)
+        {
+            <form method="post" asp-page-handler="Ship" asp-route-id="@o.Id"><button class="btn btn-primary"><i class="bi bi-truck"></i> Create shipment</button></form>
+        }
+        @if (ship != null)
+        {
+            <a href="/Seller/Orders/Label/@o.Id" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer"></i> Print label</a>
+        }
+        @if (o.Status == OrderStatuses.Shipped)
+        {
+            <form method="post" asp-page-handler="Delivered" asp-route-id="@o.Id"><button class="btn btn-success">Delivered</button></form>
+            <button class="btn btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#failBox">Delivery failed</button>
+        }
+        <a href="/Chat?with=@o.BuyerId" class="btn btn-outline-secondary"><i class="bi bi-chat-dots"></i> Message buyer</a>
+    </div>
+</div>
+<div class="collapse mb-3" id="failBox">
+    <form method="post" asp-page-handler="Failed" asp-route-id="@o.Id" class="panel d-flex gap-2">
+        <input name="note" class="form-control" placeholder="Reason (for example: buyer not at home)" maxlength="500" />
+        <button class="btn btn-danger">Mark as failed</button>
+    </form>
+</div>
+@if (o.Status == OrderStatuses.Pending)
+{
+    <div class="alert alert-warning">The buyer has not paid yet. Unpaid orders are cancelled automatically.</div>
+}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="panel mb-3">
+            <h2 class="h6">Items</h2>
+            <table class="table table-sm mb-0">
+                @foreach (var i in o.Items)
+                {
+                    <tr><td>@i.Product?.Title</td><td>× @i.Quantity</td><td class="text-end">$@(((i.UnitPrice ?? 0) * (i.Quantity ?? 0)).ToString("0.00"))</td></tr>
+                }
+                <tr><td colspan="2">Shipping</td><td class="text-end">$@o.ShippingFee.ToString("0.00")</td></tr>
+                @if (o.DiscountAmount > 0) { <tr class="text-success"><td colspan="2">Coupon @o.CouponCode</td><td class="text-end">-$@o.DiscountAmount.ToString("0.00")</td></tr> }
+                <tr class="fw-bold"><td colspan="2">Total</td><td class="text-end">$@o.TotalPrice?.ToString("0.00")</td></tr>
+            </table>
+        </div>
+        <partial name="_OrderCases" model="(Model.Returns, Model.Disputes)" />
+        @if (Model.Money.Count > 0)
+        {
+            <div class="panel mb-3">
+                <h2 class="h6">Your money for this order</h2>
+                <table class="table table-sm mb-0">
+                    @foreach (var e in Model.Money)
+                    {
+                        <tr><td class="small">@CloneEbay.Web.Pages.Seller.FinancesModel.TypeText(e.Type)<div class="text-muted">@e.Description</div></td>
+                            <td class="text-end @(e.Amount < 0 ? "text-danger" : "")">@(e.Amount < 0 ? "-" : "+")$@Math.Abs(e.Amount).ToString("N2")</td></tr>
+                    }
+                    <tr class="fw-bold"><td>Net</td><td class="text-end">$@Model.Money.Sum(e => e.Amount).ToString("N2")</td></tr>
+                </table>
+                @{ var sale = Model.Money.FirstOrDefault(e => e.Type == "Sale"); }
+                @if (sale?.AvailableAt > DateTime.Now) { <div class="small text-warning mt-1">On hold until @sale.AvailableAt?.ToString("dd/MM/yyyy").</div> }
+            </div>
+        }
+        @if (o.RefundedAmount > 0) { <div class="alert alert-success py-2 small">Refunded to the buyer: <b>$@o.RefundedAmount.ToString("0.00")</b></div> }
+        @{ var fb = Model.Feedback; }
+        <div class="panel mb-3">
+            <h2 class="h6">Feedback</h2>
+            @if (fb.FromBuyer != null)
+            {
+                var f = fb.FromBuyer;
+                <div class="small"><b>Buyer's feedback:</b> <partial name="_RatingIcon" model="f.Rating" /> @CloneEbay.Data.Entities.FeedbackRatings.Name(f.Rating) – @f.Comment
+                    <span class="text-muted">(@f.CreatedAt.ToString("dd/MM/yyyy"))</span></div>
+                <partial name="_SellerFeedbackActions" model="(f, fb.SellerCanRequestRevision)" />
+            }
+            else { <div class="small text-muted">The buyer did not leave feedback yet.</div> }
+            <hr />
+            @if (fb.FromSeller != null)
+            {
+                <div class="small"><b>Your feedback for the buyer:</b> <partial name="_RatingIcon" model="fb.FromSeller.Rating" /> @fb.FromSeller.Comment</div>
+            }
+            else if (fb.SellerCannotLeave == null)
+            {
+                <form method="post" asp-page-handler="LeaveFeedback" asp-route-id="@o.Id" class="d-flex gap-2">
+                    <input name="comment" class="form-control form-control-sm" maxlength="500" placeholder="Great buyer, thank you!" aria-label="Comment" />
+                    <button class="btn btn-sm btn-success text-nowrap"><i class="bi bi-plus-circle"></i> Leave positive feedback</button>
+                </form>
+                <div class="form-text">Sellers can leave only positive feedback for buyers.</div>
+            }
+            else { <div class="small text-muted">@fb.SellerCannotLeave</div> }
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="panel mb-3">
+            <h2 class="h6">Buyer and address</h2>
+            <div class="small">@o.Buyer?.Username (@o.Buyer?.Email)<br /><b>@o.Address?.FullName</b> · @o.Address?.Phone<br />@o.Address?.ToString()</div>
+        </div>
+        <div class="panel mb-3">
+            <h2 class="h6">Payment</h2>
+            @foreach (var p in o.Payments) { <div class="small">@p.Method <partial name="_StatusBadge" model="p.Status" /> @p.TransactionId</div> }
+        </div>
+        @if (ship != null)
+        {
+            <div class="panel">
+                <h2 class="h6">Shipment</h2>
+                <div class="small">@ship.Carrier<br />Tracking: <code>@ship.TrackingNumber</code><br />Status: @ship.Status<br />ETA: @ship.EstimatedArrival?.ToString("dd/MM/yyyy")</div>
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,132 @@
+@page
+@model CloneEbay.Web.Pages.Seller.FinancesModel
+@using CloneEbay.Services.Finance
+@{
+    ViewData["Title"] = "Payments";
+    var s = Model.S;
+    var b = s.Balance;
+    var now = DateTime.Now;
+    var levelCss = s.Level.Level switch { SellerLevel.TopRated => "bg-success", SellerLevel.BelowStandard => "bg-danger", _ => "bg-secondary" };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h4 mb-0">Payments</h1>
+    <form method="post" asp-page-handler="Payout" onsubmit="return confirm('Send $@b.Available.ToString("0.00") to your bank account now?')">
+        <button class="btn btn-primary btn-sm" disabled="@(b.Available < Model.Fees.MinPayout)"><i class="bi bi-bank"></i> Pay out now</button>
+    </form>
+</div>
+@if (b.Negative)
+{
+    <div class="alert alert-danger py-2">Your available balance is <b>-$@((-b.Available).ToString("0.00"))</b> (refunds after a payout).
+        Your next sales pay this first. No payout until the balance is positive.</div>
+}
+<div class="row row-cols-2 row-cols-lg-4 g-3 mb-3">
+    <div class="col"><div class="stat-card"><div class="label">Available for payout</div><div class="value @(b.Negative ? "text-danger" : "text-success")">@(b.Negative ? "-" : "")$@Math.Abs(b.Available).ToString("N2")</div></div></div>
+    <div class="col"><div class="stat-card"><div class="label">On hold</div><div class="value text-warning">$@b.OnHold.ToString("N2")</div>
+        <div class="small text-muted">@s.OrdersOnHold orders</div></div></div>
+    <div class="col"><div class="stat-card"><div class="label">Last payout</div>
+        <div class="value">@(s.LastPayout == null ? "–" : "$" + s.LastPayout.Amount.ToString("N2"))</div>
+        <div class="small text-muted">@s.LastPayout?.CreatedAt.ToString("dd/MM/yyyy")</div></div></div>
+    <div class="col"><div class="stat-card"><div class="label">Next payout (@s.Schedule)</div><div class="value fs-5">@s.NextPayout.ToString("ddd dd/MM")</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <h2 class="h6">This month</h2>
+            <table class="table table-sm mb-2">
+                <tr><td>Sales (items + shipping)</td><td class="text-end">$@s.SalesThisMonth.ToString("N2")</td></tr>
+                <tr><td>Fees (after credits)</td><td class="text-end text-danger">-$@s.FeesThisMonth.ToString("N2")</td></tr>
+                <tr><td>Refunds to buyers</td><td class="text-end text-danger">-$@s.RefundsThisMonth.ToString("N2")</td></tr>
+                <tr><td>Listings</td><td class="text-end">@s.ListingsThisMonth (@s.FreeListingsLeft free listings left)</td></tr>
+            </table>
+            <div class="small text-muted">Money is <b>on hold</b> while an order has an open return or case@(s.IsNewSeller ? $", and because you are a new seller: until {Model.Fees.HoldDaysAfterDelivery} days after delivery (at most {Model.Fees.MaxHoldDays} days)" : "").
+                Refunds and fees always come from the available balance.</div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <h2 class="h6">Seller level <span class="badge @levelCss">@FeeRules.LevelName(s.Level.Level)</span></h2>
+            <div class="small mb-2">Last 12 months: @s.Level.Transactions sales, $@s.Level.Sales.ToString("N0"), @s.Level.Defects cases decided against you,
+                @(s.Level.PositivePercent?.ToString("0.0") ?? "–")% positive feedback.</div>
+            <div class="small text-muted mb-2">
+                Top rated (@Model.Fees.TopRatedDiscountPercent% off the final value fee): at least @Model.Fees.TopRatedMinTransactions sales and $@Model.Fees.TopRatedMinSales.ToString("N0"),
+                no cases decided against you, @Model.Fees.TopRatedMinPositivePercent% positive feedback.
+                Below standard (+@Model.Fees.BelowStandardExtraPoints points): @Model.Fees.BelowStandardMinDefects or more cases against you and more than @Model.Fees.BelowStandardDefectRatePercent% of sales.
+            </div>
+            <form method="post" asp-page-handler="Schedule" class="d-flex gap-2 align-items-center">
+                <label class="small text-nowrap">Payout schedule</label>
+                <select name="schedule" class="form-select form-select-sm" style="max-width:220px">
+                    <option value="daily" selected="@(s.Schedule == "daily")">Daily</option>
+                    <option value="weekly" selected="@(s.Schedule == "weekly")">Weekly (Tuesday)</option>
+                </select>
+                <button class="btn btn-outline-primary btn-sm">Save</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-0">
+    <li class="nav-item"><a class="nav-link @(Model.Tab != "payouts" ? "active" : "")" href="?Tab=transactions">Transactions</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Tab == "payouts" ? "active" : "")" href="?Tab=payouts">Payouts</a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Tab == "fees" ? "active" : "")" href="?Tab=fees">Fee table</a></li>
+</ul>
+<div class="panel border-top-0 rounded-top-0">
+@if (Model.Tab == "payouts")
+{
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Date</th><th>Reference</th><th>Type</th><th>To</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
+        <tbody>
+        @foreach (var p in Model.Payouts)
+        {
+            <tr><td>@p.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td><td class="small">@p.Reference</td><td class="small">@p.Kind</td><td class="small">@p.Destination</td>
+                <td><span class="badge bg-success">@p.Status</span></td><td class="text-end">$@p.Amount.ToString("N2")</td></tr>
+        }
+        @if (Model.Payouts.Count == 0) { <tr><td colspan="6" class="text-muted small">No payouts yet.</td></tr> }
+        </tbody>
+    </table>
+}
+else if (Model.Tab == "fees")
+{
+    var o = Model.Fees;
+    <table class="table table-sm mb-2" style="max-width:520px">
+        <thead><tr><th>Category</th><th class="text-end">Final value fee</th></tr></thead>
+        @foreach (var c in o.CategoryRates) { <tr><td>@c.Key</td><td class="text-end">@c.Value.ToString("0.##")%</td></tr> }
+        <tr><td>All other categories</td><td class="text-end">@o.DefaultRate.ToString("0.##")%</td></tr>
+    </table>
+    <ul class="small text-muted mb-0">
+        <li>The final value fee is on the total amount of the sale: items + shipping, after the coupon.</li>
+        <li>The part of one sale above $@o.HighValueThreshold.ToString("N0") pays only @o.HighValueRate%.</li>
+        <li>Fixed fee for each order: $@o.PerOrderFeeSmall.ToString("0.00") (order of $@o.PerOrderFeeLimit or less), else $@o.PerOrderFeeLarge.ToString("0.00").</li>
+        <li>After a refund you get back the same part of the final value fee. The fixed order fee does not come back.</li>
+        <li>@o.FreeListingsPerMonth free listings each month, then $@o.InsertionFee.ToString("0.00") for each new listing.</li>
+    </ul>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-1 mb-2">
+        @foreach (var (t, label) in new[] { ("", "All"), ("Sale", "Sales"), ("Fees", "Fees"), ("Refund", "Refunds"), ("Payout", "Payouts"), ("Adjustment", "Adjustments") })
+        {
+            <a href="?Type=@t" class="btn btn-sm @((Model.Type ?? "") == t ? "btn-dark" : "btn-outline-secondary")">@label</a>
+        }
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Date</th><th>Type</th><th>Description</th><th>Order</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+            @foreach (var e in Model.Entries)
+            {
+                var held = e.Type == "Sale" && e.AvailableAt > now;
+                <tr>
+                    <td class="small text-nowrap">@e.CreatedAt.ToString("dd/MM/yyyy")</td>
+                    <td class="small">@FinancesModel.TypeText(e.Type)</td>
+                    <td class="small">@e.Description @if (held) { <span class="badge bg-warning text-dark">on hold until @e.AvailableAt?.ToString("dd/MM")</span> }</td>
+                    <td class="small">@if (e.OrderId != null) { <a href="/Seller/Orders/Details/@e.OrderId">#@e.OrderId</a> }</td>
+                    <td class="text-end @(e.Amount < 0 ? "text-danger" : "text-success")">@(e.Amount < 0 ? "-" : "+")$@Math.Abs(e.Amount).ToString("N2")</td>
+                </tr>
+            }
+            @if (Model.Entries.Count == 0) { <tr><td colspan="5" class="text-muted small">No transactions.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+}
+</div>

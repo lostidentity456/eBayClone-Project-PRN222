@@ -1,0 +1,34 @@
+@page
+@model CloneEbay.Web.Pages.Seller.ReviewsModel
+@{
+    ViewData["Title"] = "Reviews";
+    var list = Model.Reviews.Where(r => !r.IsHidden).ToList();
+    var avg = list.Count > 0 ? list.Average(r => r.Rating ?? 0) : 0;
+}
+<h1 class="h4 mb-3">Reviews from buyers</h1>
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="stat-card"><div class="label">Average</div><div class="value">@avg.ToString("0.00") <i class="bi bi-star-fill text-warning fs-5"></i></div></div></div>
+    @for (var s = 5; s >= 1; s--)
+    {
+        var c = list.Count(r => r.Rating == s);
+        var pct = list.Count == 0 ? 0 : c * 100 / list.Count;
+        <div class="col"><div class="stat-card"><div class="label">@s stars</div><div class="value fs-5">@c</div><div class="bar-track"><div class="bar-fill" style="width:@pct%"></div></div></div></div>
+    }
+</div>
+<div class="panel">
+    @if (Model.Reviews.Count == 0) { <p class="text-muted mb-0">No reviews yet.</p> }
+    @foreach (var r in Model.Reviews)
+    {
+        <div class="border-bottom py-2 @(r.IsHidden ? "opacity-50" : "")">
+            <div class="d-flex justify-content-between">
+                <div><partial name="_Stars" model="(double)(r.Rating ?? 0)" /> <b>@r.Reviewer?.Username</b> on <a href="/Products/Details/@r.ProductId">@r.Product?.Title</a> @if (r.IsHidden) { <span class="badge bg-secondary">hidden by admin</span> }</div>
+                <small class="text-muted">@r.CreatedAt?.ToString("dd/MM/yyyy")</small>
+            </div>
+            <div>@r.Comment</div>
+            <form method="post" asp-page-handler="Reply" asp-route-id="@r.Id" class="d-flex gap-2 mt-1">
+                <input name="reply" value="@r.SellerReply" class="form-control form-control-sm" placeholder="Reply to this review" maxlength="1000" />
+                <button class="btn btn-sm btn-outline-primary text-nowrap">@(string.IsNullOrEmpty(r.SellerReply) ? "Reply" : "Update reply")</button>
+            </form>
+        </div>
+    }
+</div>

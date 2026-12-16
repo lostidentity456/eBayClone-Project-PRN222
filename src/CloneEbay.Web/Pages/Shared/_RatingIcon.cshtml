@@ -1,0 +1,4 @@
+@model int
+@if (Model > 0) { <i class="bi bi-plus-circle-fill text-success" title="Positive"></i> }
+else if (Model < 0) { <i class="bi bi-dash-circle-fill text-danger" title="Negative"></i> }
+else { <i class="bi bi-circle-fill text-secondary" title="Neutral"></i> }

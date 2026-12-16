@@ -1,0 +1,53 @@
+@page
+@model CloneEbay.Web.Pages.Seller.IndexModel
+@{
+    ViewData["Title"] = "Seller dashboard";
+    var d = Model.D;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">Dashboard</h1>
+    <a href="/Seller/Products/Edit" class="btn btn-primary"><i class="bi bi-plus-lg"></i> List an item</a>
+</div>
+@if (!Model.Limits.Limits.Unlimited)
+{
+    var lim = Model.Limits;
+    var itemsBar = ("Items this month", (decimal)lim.Used.Items, (decimal?)lim.Limits.Items, false);
+    var valueBar = ("Value this month", lim.Used.Value, lim.Limits.Value, true);
+    <div class="panel mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <h2 class="h6 mb-0">Selling limits <span class="badge bg-primary">@lim.Limits.Tier.Name</span></h2>
+            <a href="/Seller/Limits" class="small">Details and higher limits</a>
+        </div>
+        <div class="row"><div class="col-md-6"><partial name="_LimitBar" model="itemsBar" /></div><div class="col-md-6"><partial name="_LimitBar" model="valueBar" /></div></div>
+    </div>
+}
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
+    <div class="col"><a href="/Seller/Orders?status=Processing" class="stat-card d-block text-dark"><div class="label">Orders to confirm</div><div class="value text-warning">@d.OrdersToConfirm</div></a></div>
+    <div class="col"><a href="/Seller/Orders?status=Confirmed" class="stat-card d-block text-dark"><div class="label">Orders to ship</div><div class="value text-primary">@d.OrdersToShip</div></a></div>
+    <div class="col"><div class="stat-card"><div class="label">Revenue this month</div><div class="value">$@d.RevenueThisMonth.ToString("N2")</div><div class="small text-muted">@d.OrdersThisMonth orders</div></div></div>
+    <div class="col"><a href="/Seller/Reviews" class="stat-card d-block text-dark"><div class="label">Rating</div><div class="value">@d.AvgRating.ToString("0.0") <i class="bi bi-star-fill text-warning fs-5"></i></div><div class="small text-muted">@d.ReviewCount reviews</div></a></div>
+    <div class="col"><a href="/Seller/Products?status=active" class="stat-card d-block text-dark"><div class="label">Active listings</div><div class="value">@d.ActiveProducts</div></a></div>
+    <div class="col"><a href="/Seller/Products?status=hidden" class="stat-card d-block text-dark"><div class="label">Hidden listings</div><div class="value text-secondary">@d.HiddenProducts</div></a></div>
+    <div class="col"><a href="/Seller/Inventory?lowStock=true" class="stat-card d-block text-dark"><div class="label">Low stock (≤ 3)</div><div class="value text-danger">@d.LowStock</div></a></div>
+    <div class="col"><a href="/Cases" class="stat-card d-block text-dark"><div class="label">Open returns &amp; cases</div><div class="value text-danger">@d.OpenDisputes</div></a></div>
+</div>
+<div class="panel">
+    <h2 class="h6">Recent orders</h2>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Order</th><th>Date</th><th>Buyer</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var o in d.RecentOrders)
+            {
+                <tr>
+                    <td><a href="/Seller/Orders/Details/@o.Id">#@o.Id</a></td>
+                    <td>@o.OrderDate?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@o.Buyer?.Username</td>
+                    <td>$@o.TotalPrice?.ToString("0.00")</td>
+                    <td><partial name="_StatusBadge" model="o.Status" /></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

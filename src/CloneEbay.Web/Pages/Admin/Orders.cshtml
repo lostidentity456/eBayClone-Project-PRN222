@@ -1,0 +1,47 @@
+@page
+@model CloneEbay.Web.Pages.Admin.OrdersModel
+@{
+    ViewData["Title"] = "All orders";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <h1 class="h4 mb-0">All orders (@Model.Orders.TotalCount)</h1>
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="Status" value="@Model.Status" />
+        <input name="Q" value="@Model.Q" class="form-control form-control-sm" placeholder="Order # or buyer" />
+        <button class="btn btn-sm btn-outline-secondary">Search</button>
+    </form>
+</div>
+<ul class="nav nav-pills small mb-3 flex-wrap">
+    <li class="nav-item"><a class="nav-link @(Model.Status == null ? "active" : "")" href="/Admin/Orders">All</a></li>
+    @foreach (var s in OrderStatuses.All) { <li class="nav-item"><a class="nav-link @(Model.Status == s ? "active" : "")" href="/Admin/Orders?Status=@s">@s</a></li> }
+</ul>
+<div class="panel p-0">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 small">
+            <thead class="table-light"><tr><th>#</th><th>Date</th><th>Buyer</th><th>Seller</th><th>Total</th><th>Status</th><th class="text-end"></th></tr></thead>
+            <tbody>
+            @foreach (var o in Model.Orders.Items)
+            {
+                <tr>
+                    <td><a href="/Orders/Details/@o.Id">#@o.Id</a></td>
+                    <td>@o.OrderDate?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@o.Buyer?.Email</td>
+                    <td>@(o.Seller?.Store?.StoreName ?? o.Seller?.Email)</td>
+                    <td>$@o.TotalPrice?.ToString("0.00")</td>
+                    <td><partial name="_StatusBadge" model="o.Status" /></td>
+                    <td class="text-end">
+                        @if (User.CanSupport() && o.Status is not ("Delivered" or "Cancelled" or "Returned"))
+                        {
+                            <form method="post" asp-page-handler="Cancel" asp-route-id="@o.Id" class="d-inline" onsubmit="return confirm('Cancel order #@o.Id?')">
+                                <input type="hidden" name="reason" value="" />
+                                <button class="btn btn-sm btn-outline-danger">Cancel</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<partial name="_Pager" model="new PagerModel(Model.Orders.Page, Model.Orders.TotalPages)" />

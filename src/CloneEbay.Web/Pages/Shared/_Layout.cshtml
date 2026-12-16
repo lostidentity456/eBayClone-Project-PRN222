@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | CloneEbay</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var q = Context.Request.Query["Q"].ToString();
+}
+<div class="topbar d-none d-md-block">
+    <div class="container d-flex justify-content-between small">
+        <div>
+            @if (signedIn)
+            {
+                <span>Hi <b>@User.Identity!.Name</b>!</span>
+            }
+            else
+            {
+                <span>Hi! <a href="/Account/Login">Sign in</a> or <a href="/Account/Register">register</a></span>
+            }
+            <a href="/Products?Format=auction" class="ms-3">Auctions</a>
+            <a href="/Feedback" class="ms-3">Help &amp; Contact</a>
+        </div>
+        <div>
+            @if (User.IsSeller())
+            {
+                <a href="/Seller" class="fw-semibold">Selling</a>
+            }
+            else if (signedIn && !User.IsAdmin())
+            {
+                <a href="/Account/BecomeSeller">Sell</a>
+            }
+            @if (User.IsAdmin())
+            {
+                <a href="/Admin" class="ms-3 fw-semibold text-danger">Admin panel</a>
+            }
+            @if (signedIn)
+            {
+                <a href="/Orders" class="ms-3">My orders</a>
+            }
+        </div>
+    </div>
+</div>
+<header class="site-header border-bottom bg-white sticky-top">
+    <div class="container py-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap flex-md-nowrap">
+            <a class="brand me-md-3" href="/"><i class="bi bi-bag-heart-fill"></i> CloneEbay</a>
+            <form class="search flex-grow-1 order-3 order-md-2 w-100" action="/Products" method="get" role="search">
+                <div class="input-group">
+                    <input class="form-control" name="Q" value="@q" placeholder="Search for anything" aria-label="Search" />
+                    <button class="btn btn-primary px-4" type="submit"><i class="bi bi-search"></i><span class="d-none d-lg-inline ms-1">Search</span></button>
+                </div>
+            </form>
+            <nav class="d-flex align-items-center gap-1 ms-auto order-2 order-md-3">
+                @await Component.InvokeAsync("NavCounts")
+                @if (signedIn)
+                {
+                    <div class="dropdown">
+                        <button class="btn btn-link nav-icon dropdown-toggle text-decoration-none" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+                            <i class="bi bi-person-circle"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow">
+                            <li><h6 class="dropdown-header">@User.Identity!.Name</h6></li>
+                            <li><a class="dropdown-item" href="/Orders"><i class="bi bi-box-seam me-2"></i>My orders</a></li>
+                            <li><a class="dropdown-item" href="/Bids"><i class="bi bi-hammer me-2"></i>My bids</a></li>
+                            <li><a class="dropdown-item" href="/Members/Feedback/@User.UserId()"><i class="bi bi-hand-thumbs-up me-2"></i>My feedback</a></li>
+                            <li><a class="dropdown-item" href="/Cases"><i class="bi bi-arrow-counterclockwise me-2"></i>Returns &amp; cases</a></li>
+                            <li><a class="dropdown-item" href="/Account/Addresses"><i class="bi bi-geo-alt me-2"></i>Addresses</a></li>
+                            <li><a class="dropdown-item" href="/Account/Profile"><i class="bi bi-person me-2"></i>Profile</a></li>
+                            <li><a class="dropdown-item" href="/Feedback"><i class="bi bi-life-preserver me-2"></i>Feedback</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            @if (User.IsSeller())
+                            {
+                                <li><a class="dropdown-item" href="/Seller"><i class="bi bi-shop me-2"></i>Seller hub</a></li>
+                            }
+                            else if (!User.IsAdmin())
+                            {
+                                <li><a class="dropdown-item" href="/Account/BecomeSeller"><i class="bi bi-shop me-2"></i>Start selling</a></li>
+                            }
+                            @if (User.IsAdmin())
+                            {
+                                <li><a class="dropdown-item" href="/Admin"><i class="bi bi-speedometer2 me-2"></i>Admin panel</a></li>
+                            }
+                            <li>
+                                <form method="post" asp-page="/Account/Logout">
+                                    <button class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <a class="btn btn-outline-primary btn-sm ms-1" href="/Account/Login">Sign in</a>
+                }
+            </nav>
+        </div>
+    </div>
+</header>
+
+<main class="container py-3">
+    <partial name="_Flash" />
+    @RenderBody()
+</main>
+
+<footer class="site-footer mt-5 py-4 border-top">
+    <div class="container small text-muted d-flex flex-wrap justify-content-between gap-2">
+        <div>&copy; @DateTime.Now.Year CloneEbay. A student project (PRN222). Payments and shipping are simulated.</div>
+        <div><a href="/Products">Shop</a> · <a href="/Products?Format=auction">Auctions</a> · <a href="/Feedback">Help</a> · <a href="/health">Status</a></div>
+    </div>
+</footer>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts"></div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@if (signedIn)
+{
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+}
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
